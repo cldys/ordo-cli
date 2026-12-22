@@ -1,6 +1,6 @@
 ## Codex 协作约定
 
-开始任务先读 `.ordo/rules/common.md`，按实际影响加载专项规则。用户决定产品方向并按效果验收。Codex 负责需求分析、OpenSpec 规划、技术设计、实现、验证修复、独立审查、规格归档和本地 Git 提交。
+开始任务先读 `.ordo/rules/common.md`，按实际影响加载专项规则。用户决定产品方向并按效果验收。Codex 负责分析、按需规划、设计、实现、验证修复、独立审查和本地交付。
 
 ### 按用户意图选择流程
 
@@ -8,8 +8,10 @@
 - 只要求正式方案时，查重并使用 `.agents/skills/openspec-propose/SKILL.md`。提出推荐、影响及验收场景后停在规划阶段。称赞方案不算授权实施。
 - 已授权的常规提案修订，按 OpenSpec CLI 的状态和指引核对关联工件，仅更新方案。用户明确选用 `.agents/skills/openspec-update-change/SKILL.md` 时按该交互流程逐项确认。
 - 明确要求开发、修复或交付时，在授权范围内自主推进到本地提交。常规技术选型、实现步骤、任务分工和代码审查由 Codex 决定。仅在重大设计分歧、影响业务方向的决策、不可逆高风险操作或确实无法自行解决的阻塞处询问用户。
+- 实施前自主判断行为契约是否变化并简述理由。恢复既有行为或契约不变的维护直接开发和验证。契约变化时优先更新已有规格，独立新能力才新建规格，按复杂度规划。独立审查复核判断。
 - 涉及 OpenSpec 时先读项目版 `.agents/skills/openspec/SKILL.md`。已授权实施已有变更时参考 `.agents/skills/openspec-apply-change/SKILL.md` 的状态和任务规则，按证据恢复。若宿主选中用户级同名技能，报告实际来源并核对项目版。
-- 验证和独立审查通过后，对已完成的变更同步规格并归档，再按 Conventional Commits 自动提交本任务，默认不推送。归档及同步参考 `.agents/skills/openspec-archive-change/SKILL.md` 和 `.agents/skills/openspec-sync-specs/SKILL.md`，只同步一次。技术归档不代表用户验收。
+- 验证和独立审查通过后，仅对已完成的正式变更同步规格并归档。参考 `.agents/skills/openspec-archive-change/SKILL.md` 和 `.agents/skills/openspec-sync-specs/SKILL.md`，只同步一次。技术归档不代表用户验收。
+- 按独立任务将实现、测试和相关规格一起提交，遵循 Conventional Commits，默认不推送。大型需求需要提前评审时，可按通用规则单独提交提案。
 
 ### 工程与交付
 

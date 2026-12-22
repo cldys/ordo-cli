@@ -102,7 +102,8 @@ for (const type of types) {
   })
 }
 
-test('B07 · distinguish planning, implementation, archive, commit and user acceptance', async () => {
+// These checks catch missing instructions in the rendered files. B08 exercises the decisions in Codex.
+test('B07/B08 · distinguish planning, implementation, archive, commit and user acceptance', async () => {
   const files = await render('general')
   const root = files.get('AGENTS.md')!.toString()
   const rules = files.get('.ordo/rules/common.md')!.toString()
@@ -110,10 +111,14 @@ test('B07 · distinguish planning, implementation, archive, commit and user acce
   assert.match(root, /只要求正式方案.*停在规划阶段/)
   assert.match(root, /授权范围内自主推进.*重大设计分歧.*业务方向.*不可逆高风险.*阻塞/)
   assert.doesNotMatch(root, /等用户下一条消息|用户已验收并要求归档时/)
-  assert.match(rules, /小缺陷.*跳过归档/)
+  assert.match(rules, /契约不变.*不创建 OpenSpec 变更.*不改规格.*跳过归档/)
+  assert.match(rules, /契约变化.*已有能力.*独立新能力/)
   assert.match(rules, /提案.*增量规格.*任务清单.*技术设计/)
+  assert.match(rules, /简单变更.*精简.*复杂变更.*风险.*回退/)
+  assert.match(rules, /审查者.*复核.*规格.*规划深度.*提交范围/)
   assert.match(rules, /独立审查通过.*openspec archive.*--yes.*--skip-specs/)
-  assert.match(rules, /每个可独立验收的任务.*原子提交/)
+  assert.match(rules, /每个可独立验收的任务.*原子提交.*实现.*测试.*主规格.*归档/)
+  assert.match(rules, /大型需求.*提前评审.*提交授权.*独立审查.*单独提交提案.*不提前同步主规格或归档/)
   for (const condition of ['Conventional Commits', 'git diff --cached', '无关暂存', 'git commit --only',
     '默认不推送', '非 Git 项目不擅自建仓', '不创建空提交', '最终业务验收由用户决定']) {
     assert.ok(rules.includes(condition), condition)
