@@ -1,0 +1,6 @@
+#!/bin/zsh -f
+# Keep the project's Node selection intact outside this process.
+if [[ -x /opt/homebrew/opt/node@24/bin/node ]]; then
+  export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
+fi
+exec "${0:A:h}/ordo.mjs" "$@"
