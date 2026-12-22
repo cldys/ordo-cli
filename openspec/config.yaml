@@ -1,0 +1,12 @@
+schema: spec-driven
+skillsScope: project
+context: |
+  Language: zh-CN
+  正文使用中文，保留 OpenSpec 英文结构标题和 SHALL/MUST 关键字。
+  维护本仓库时遵循 AGENTS.md 与 .ordo/rules/common.md。
+  区分初始化命令的文件行为与生成规则对后续 Codex 会话的约束。
+rules:
+  specs:
+    - 每项新增或修改的可观察行为给出可复验场景，涉及文件写入时覆盖已有内容保护。
+  tasks:
+    - 任务包含实际验证、独立审查与意见处理，归档和本地提交在清单完成后执行。

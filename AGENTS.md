@@ -1,0 +1,27 @@
+# Ordo CLI 维护说明
+
+本仓库是 macOS 本地 CLI，当前只提供 `ordo init`。以 `openspec/specs/` 为现行规格，`docs/` 中的首版设计和验收结论保留历史背景。修改共享规则时同时核对 `templates/` 与本项目受管区、规则及自定义技能，不手改官方 OpenSpec 技能。
+
+- 在 Node.js 24.12 以上的 24.x 上运行 `npm run typecheck` 和 `npm test`。对涉及命令行为的改动用独立临时目录验证新入口、重跑及失败分支。真实模型会话与自动化测试分开。
+- 提交前运行 `openspec validate --all --strict --no-interactive`，检查 Git 差异和相关验收证据。不要在真实业务目录造样。初始化命令本身不创建仓库、不提交、不启动模型。
+
+<!-- ordo:init:v1:start -->
+## Codex 协作约定
+
+开始任务先读 `.ordo/rules/common.md`，按实际影响加载专项规则。用户决定产品方向并按效果验收。Codex 负责需求分析、OpenSpec 规划、技术设计、实现、验证修复、独立审查、规格归档和本地 Git 提交。
+
+### 按用户意图选择流程
+
+- 只问现状或讨论时保持只读。简单问题直接回答，项目探索使用 `.agents/skills/openspec-explore/SKILL.md`。
+- 只要求正式方案时，查重并使用 `.agents/skills/openspec-propose/SKILL.md`。提出推荐、影响及验收场景后停在规划阶段。称赞方案不算授权实施。
+- 已授权的常规提案修订，按 OpenSpec CLI 的状态和指引核对关联工件，仅更新方案。用户明确选用 `.agents/skills/openspec-update-change/SKILL.md` 时按该交互流程逐项确认。
+- 明确要求开发、修复或交付时，在授权范围内自主推进到本地提交。常规技术选型、实现步骤、任务分工和代码审查由 Codex 决定。仅在重大设计分歧、影响业务方向的决策、不可逆高风险操作或确实无法自行解决的阻塞处询问用户。
+- 涉及 OpenSpec 时先读项目版 `.agents/skills/openspec/SKILL.md`。已授权实施已有变更时参考 `.agents/skills/openspec-apply-change/SKILL.md` 的状态和任务规则，按证据恢复。若宿主选中用户级同名技能，报告实际来源并核对项目版。
+- 验证和独立审查通过后，对已完成的变更同步规格并归档，再按 Conventional Commits 自动提交本任务，默认不推送。归档及同步参考 `.agents/skills/openspec-archive-change/SKILL.md` 和 `.agents/skills/openspec-sync-specs/SKILL.md`，只同步一次。技术归档不代表用户验收。
+
+### 工程与交付
+
+使用机器级 Superpowers。故障先用 `superpowers:systematic-debugging` 查根因，行为变化用 `superpowers:test-driven-development` 做回归。主 Agent 使用 `superpowers:requesting-code-review` 发起新上下文只读审查，用 `superpowers:receiving-code-review` 核实并处理意见。审查者不再派发。
+
+完成前用 `superpowers:verification-before-completion` 实测当前版本。交付或请求验收报告时读取 `.agents/skills/ordo-acceptance-report/SKILL.md`。跳过重复的 `brainstorming`、`writing-plans`、`executing-plans` 和 `finishing-a-development-branch` 默认流程。
+<!-- ordo:init:v1:end -->
