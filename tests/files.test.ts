@@ -183,3 +183,38 @@ test('A16 unrecognized OpenSpec content appearing during confirmation stops all 
   assert.equal(await read('AGENTS.md'), '原文')
   assert.deepEqual((await readdir(root)).sort(), ['AGENTS.md', 'openspec'])
 })
+
+test('A14 allow only the home .git/gk metadata directory, keep all workspace guards', async t => {
+  const { root, path, put } = await setup(t)
+  const previous = process.env.HOME
+  process.env.HOME = root
+  t.after(() => {
+    if (previous === undefined) delete process.env.HOME
+    else process.env.HOME = previous
+  })
+  const app = path('code/app')
+  await mkdir(app, { recursive: true })
+  await put('.git/gk/metadata', 'unchanged')
+  await mkdir(path('.git/gk/nested'))
+  assert.equal((await inspect(app)).root, app)
+  await assert.rejects(inspect(root), /项目目录/)
+  for (const protectedPath of ['.git', '.git/gk', '.git/gk/nested']) {
+    await assert.rejects(inspect(path(protectedPath)), /上级/)
+  }
+  for (const marker of ['.git/HEAD', '.git/config', '.git/unknown', '.ordo', 'openspec', 'code/.git']) {
+    await put(marker, 'guard')
+    await assert.rejects(inspect(app), /上级/)
+    await unlink(path(marker))
+  }
+  assert.equal(await readFile(path('.git/gk/metadata'), 'utf8'), 'unchanged')
+  await rm(path('.git/gk'), { recursive: true })
+  await symlink(app, path('.git/gk'))
+  await assert.rejects(inspect(app), /上级/)
+  await unlink(path('.git/gk'))
+  await rm(path('.git'), { recursive: true })
+  await put('.git', 'gitdir: elsewhere')
+  await assert.rejects(inspect(app), /上级/)
+  await unlink(path('.git'))
+  await symlink(app, path('.git'))
+  await assert.rejects(inspect(app), /上级/)
+})

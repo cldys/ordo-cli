@@ -1,9 +1,9 @@
 import { homedir } from 'node:os'
 import { lstat, readdir, realpath } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { parseDocument } from 'yaml'
 import { types, type ProjectType } from '../profiles.ts'
-import { absent, directory, original, utf8, type Root } from './paths.ts'
+import { absent, directory, folded, original, utf8, type Root } from './paths.ts'
 
 export const config = '.ordo/config.json'
 
@@ -32,13 +32,23 @@ export function readYaml(bytes: Buffer, path: string): Record<string, unknown> {
 }
 
 async function boundaries(root: string) {
-  if (root === dirname(root) || root === await realpath(homedir()).catch(() => homedir())) {
+  const home = await realpath(homedir()).catch(() => homedir())
+  if (root === dirname(root) || root === home) {
     throw new Error(`请在项目目录执行，不能在 ${root} 初始化`)
   }
   for (let dir = dirname(root); ; dir = dirname(dir)) {
     for (const mark of ['.git', '.ordo', 'openspec']) {
-      try { await lstat(join(dir, mark)) }
+      const path = join(dir, mark)
+      let marker
+      try { marker = await lstat(path) }
       catch (error) { if (absent(error)) continue; throw error }
+      // Some local tooling stores only ~/.git/gk without creating a repository.
+      // Preserve the guard for Git files, links, siblings and all other ancestors.
+      if (dir === home && mark === '.git' && marker.isDirectory() &&
+          folded(relative(home, root).split('/')[0]) !== '.git') {
+        const entries = await readdir(path, { withFileTypes: true })
+        if (entries.length === 1 && entries[0].name === 'gk' && entries[0].isDirectory()) continue
+      }
       throw new Error(`发现上级工作区 ${dir}（${mark}），请在项目根执行`)
     }
     if (dir === dirname(dir)) break
