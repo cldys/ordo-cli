@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
@@ -70,6 +70,21 @@ const expectedRules = {
 }
 
 for (const type of types) {
+  test(`B07 · ${type} shares Ordo's delivery workflow without its maintenance notes`, async () => {
+    const generated = await render(type)
+    const project = await readFile('AGENTS.md', 'utf8')
+    const common = project.match(/<!-- ordo:init:v1:start -->\n([\s\S]+?)\n<!-- ordo:init:v1:end -->/)
+    assert.ok(common)
+    const instructions = generated.get('AGENTS.md')!.toString()
+    const body = instructions.split('\n').slice(1, -2).join('\n')
+    if (type === 'general') assert.equal(body, common[1])
+    else assert.ok(body.startsWith(common[1] + '\n\n'))
+    for (const path of ['.ordo/rules/common.md', '.agents/skills/ordo-acceptance-report/SKILL.md']) {
+      assert.ok(generated.get(path)!.equals(await readFile(path)), path)
+    }
+    for (const content of generated.values()) assert.doesNotMatch(content.toString(), /Ordo CLI 维护说明|npm run typecheck/)
+  })
+
   test(`A06 · ${type} has one managed block, ordered rules and one complete report skill`, async () => {
     const files = await render(type)
     const rules = expectedRules[type].map(name => `.ordo/rules/${name}.md`)
@@ -86,6 +101,25 @@ for (const type of types) {
     assert.deepEqual(await render(type), files)
   })
 }
+
+test('B07 · distinguish planning, implementation, archive, commit and user acceptance', async () => {
+  const files = await render('general')
+  const root = files.get('AGENTS.md')!.toString()
+  const rules = files.get('.ordo/rules/common.md')!.toString()
+  const report = files.get('.agents/skills/ordo-acceptance-report/SKILL.md')!.toString()
+  assert.match(root, /只要求正式方案.*停在规划阶段/)
+  assert.match(root, /授权范围内自主推进.*重大设计分歧.*业务方向.*不可逆高风险.*阻塞/)
+  assert.doesNotMatch(root, /等用户下一条消息|用户已验收并要求归档时/)
+  assert.match(rules, /小缺陷.*跳过归档/)
+  assert.match(rules, /提案.*增量规格.*任务清单.*技术设计/)
+  assert.match(rules, /独立审查通过.*openspec archive.*--yes.*--skip-specs/)
+  assert.match(rules, /每个可独立验收的任务.*原子提交/)
+  for (const condition of ['Conventional Commits', 'git diff --cached', '无关暂存', 'git commit --only',
+    '默认不推送', '非 Git 项目不擅自建仓', '不创建空提交', '最终业务验收由用户决定']) {
+    assert.ok(rules.includes(condition), condition)
+  }
+  assert.match(report, /归档路径[\s\S]*短哈希[\s\S]*只读报告/)
+})
 
 async function moduleFixture(t: TestContext) {
   const source = await fixture(t)

@@ -2,7 +2,7 @@
 
 [总体设计](init-design.md) · [逐项决策](init-decisions.md)
 
-**当前结论**　A01–A18 和 B01–B06 已逐项执行，详见[本机验收记录](init-results.md)。文末 E01–E06 保留设计阶段取得的工具证据。
+**首版记录**　A01–A18 和 B01–B06 已在首版逐项执行，详见[本机验收记录](init-results.md)。文末 E01–E06 保留设计阶段取得的工具证据。自主研发规则生效后，以[现行工作流](../openspec/specs/generated-workflow/spec.md)和[更新的宿主样例](../tests/host/prompts.md)为准。B06 的交互式修订和归档需明确点名对应技能，B07 另测直接交付、自动提交和已有改动保护。
 
 ## A · 命令、目录和工具验收
 
