@@ -119,7 +119,11 @@ test('B07/B08 · distinguish planning, implementation, archive, commit and user 
   assert.match(rules, /简单变更.*精简.*复杂变更.*风险.*回退/)
   assert.match(rules, /审查者.*复核.*规格.*规划深度.*提交范围/)
   assert.match(rules, /独立审查通过.*openspec archive.*--yes.*--skip-specs/)
-  assert.match(rules, /每个可独立验收的任务.*原子提交.*实现.*测试.*主规格.*归档/)
+  assert.match(rules, /独立理解、验证和回退.*原子提交/)
+  assert.match(rules, /前端.*后端.*共享类型.*测试.*主规格.*归档/)
+  assert.match(rules, /文件类型.*勾选项.*独立.*分别提交/)
+  assert.match(rules, /近期提交.*钩子.*检查脚本/)
+  assert.match(rules, /正式变更.*真实.*直接相关.*ID/)
   assert.match(rules, /大型需求.*提前评审.*提交授权.*独立审查.*单独提交提案.*不提前同步主规格或归档/)
   for (const condition of ['Conventional Commits', 'git diff --cached', '无关暂存', 'git commit --only',
     '默认不推送', '非 Git 项目不擅自建仓', '不创建空提交', '最终业务验收由用户决定']) {

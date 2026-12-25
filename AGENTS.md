@@ -20,7 +20,7 @@
 - 实施前自主判断行为契约是否变化并简述理由。恢复既有行为或契约不变的维护直接开发和验证。契约变化时优先更新已有规格，独立新能力才新建规格，按复杂度规划。独立审查复核判断。
 - 涉及 OpenSpec 时先读项目版 `.agents/skills/openspec/SKILL.md`。已授权实施已有变更时参考 `.agents/skills/openspec-apply-change/SKILL.md` 的状态和任务规则，按证据恢复。若宿主选中用户级同名技能，报告实际来源并核对项目版。
 - 验证和独立审查通过后，仅对已完成的正式变更同步规格并归档。参考 `.agents/skills/openspec-archive-change/SKILL.md` 和 `.agents/skills/openspec-sync-specs/SKILL.md`，只同步一次。技术归档不代表用户验收。
-- 按独立任务将实现、测试和相关规格一起提交，遵循 Conventional Commits，默认不推送。大型需求需要提前评审时，可按通用规则单独提交提案。
+- 按可独立理解、验证和回退的结果自动本地提交。先核对项目格式和检查脚本，遵循 Conventional Commits，保护用户已有修改，默认不推送。大型需求需要提前评审时，可按通用规则单独提交提案。
 
 ### 工程与交付
 

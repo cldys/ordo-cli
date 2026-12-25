@@ -7,21 +7,25 @@ export const releases: Record<string, [number, string][]> = {
     [24, '95a1165387a4f6c02f3ca9f05e849e69cb21ddca0d39c5ed014a15ce4746e5f2'],
     [20, '62393ea35996c5ac5ed1e2530d4df28875ee36a6d06bfacf1053893f16e6a223'],
     [22, 'e8646b1530cf712bc794787ae4c6194d3986b25f48f616177d891c43184f62a5'],
+    [22, 'dbf0efb7416696c666acf5c59752debb44714d9524603cc393698fad138e55f4'],
   ],
   'AGENTS.md:frontend': [
     [26, '0b9c0272f637b5590d426f46746748d29c28578fb21dba91de99569ef9487e64'],
     [22, '429cb361782416eecc74dc0e272d8361c80facebaf630001b380f1f7aa55953c'],
     [24, '3351a14cbf87621aaa75f3afa569bd280e626be32bae085ce57fbd110e9b1aaf'],
+    [24, '4053c8cae9ab1c0755db4310b9e1a59d496fa124d8ea8e2b7e10584fd8d0347b'],
   ],
   'AGENTS.md:backend': [
     [26, 'bcb2323bea82ad747e17346a402230bdb090f6054f9c697da4d9e91ca7d14cca'],
     [22, 'b9da7352de97ffd65edc5659646a97e7a6566d751bf96fcc96e53f6a2002a4aa'],
     [24, '8c3bc3da8e69bbda4031a553e372d0f1208cc461c9d8243c4b838f13e4a72f9e'],
+    [24, '935d5d8cf0b6681f500e08e963b5e884aab4c1bc01867c906c0a13bdd5357f76'],
   ],
   'AGENTS.md:fullstack': [
     [30, '8f67590e5ec4868fe291aebfd089c4dc771f7a275de09f9f91764550597b5420'],
     [26, '43fda7cd4f80a6bb4b0f30dc1682ad3997db8e86200c73e321bf745dc2a1fa1b'],
     [28, 'bf0009d47351cf7ce5d325732eb1876dc052c7da70bcd063605686371fddf5f6'],
+    [28, 'a419c33eb059878a52a0126bd2e88a227fedff56877738356cedbb2b708d6441'],
   ],
   '.ordo/rules/frontend.md': [
     [5, 'fb9a2107bfe8d8b09d8c183401b848aa64c75a60636265f8ef9e3d612cf03981'],
@@ -38,6 +42,7 @@ export const releases: Record<string, [number, string][]> = {
     [32, 'ceb9a1fea4a985cc76ec743297eb6a0f71b89fdafe3e5f09ca9ba8d88a926eb1'],
     [40, 'd4cb6d10ad3d2fdf3a0fa14175d2a87cc394fa7520fd0f30d74deb9a06d8561f'],
     [47, 'bf12ce2498f5c34c12d402b1a10b2dc192c4a5a18e9fe47e53b3f6de4053aa21'],
+    [50, 'd334324930263b5bd603f3245fde1e8488c2214b2447d6aa9577ce4dbeb247b7'],
   ],
   '.agents/skills/ordo-acceptance-report/SKILL.md': [
     [17, '2c19fedbbecdc7c00840b0c8f4d8e9552b40328ad89566192a9d9a0b45d6b66c'],
