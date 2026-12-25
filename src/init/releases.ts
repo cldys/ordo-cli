@@ -48,6 +48,7 @@ export const releases: Record<string, [number, string][]> = {
     [47, 'bf12ce2498f5c34c12d402b1a10b2dc192c4a5a18e9fe47e53b3f6de4053aa21'],
     [50, 'd334324930263b5bd603f3245fde1e8488c2214b2447d6aa9577ce4dbeb247b7'],
     [54, '9df5fe6b2b15356a4c15e1627a034655876bc77147fca0cb6c61779ab886d77f'],
+    [63, 'bd8fe6cd6fe88afc0e746cbff8d976eaaf848e7230260c746613b74437161a49'],
   ],
   '.agents/skills/ordo-acceptance-report/SKILL.md': [
     [17, '2c19fedbbecdc7c00840b0c8f4d8e9552b40328ad89566192a9d9a0b45d6b66c'],
