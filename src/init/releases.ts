@@ -10,6 +10,7 @@ export const releases: Record<string, [number, string][]> = {
     [22, 'dbf0efb7416696c666acf5c59752debb44714d9524603cc393698fad138e55f4'],
     [22, '1d8e2a7af1e9b8f7692b4cda2ca7d4881470718b1e90fbb590d48645a7bdddbe'],
     [13, 'a43a15d9198616e008082d1deae45668d4af8b878e66def19e744ec4a971ae33'],
+    [13, '05da581f05dee34a2a7ef9f5bdad4b76f366ee4d880cb97767c6eec35e1e5f7a'],
   ],
   'AGENTS.md:frontend': [
     [26, '0b9c0272f637b5590d426f46746748d29c28578fb21dba91de99569ef9487e64'],
@@ -18,6 +19,7 @@ export const releases: Record<string, [number, string][]> = {
     [24, '4053c8cae9ab1c0755db4310b9e1a59d496fa124d8ea8e2b7e10584fd8d0347b'],
     [24, 'c3f03b5294fcfd044ef0ba71cc67d70909ff7a04bde9d7a5bfef86c892982d78'],
     [15, '2080c4f071f7e0023dc4a3e0841d0563766876b2dfbd5a3a73675ec4ccfc0fb6'],
+    [15, '51372138a7244281cbb3586259cbeac246ccf22e0e8f7a383d45116a52c8bd6c'],
   ],
   'AGENTS.md:backend': [
     [26, 'bcb2323bea82ad747e17346a402230bdb090f6054f9c697da4d9e91ca7d14cca'],
@@ -26,6 +28,7 @@ export const releases: Record<string, [number, string][]> = {
     [24, '935d5d8cf0b6681f500e08e963b5e884aab4c1bc01867c906c0a13bdd5357f76'],
     [24, '8905ba9988c36a16e392c42e3a0187b5bdd40cd8824c68aa1e8226eef80e07c5'],
     [15, '503cd211b04c88291524fea9990fda29d095e2a020924f5cf1df0d7a6449888b'],
+    [15, '69c6f1c40fa439f974078152886e8b3da60617ed08b45dcee32ac9a43091965e'],
   ],
   'AGENTS.md:fullstack': [
     [30, '8f67590e5ec4868fe291aebfd089c4dc771f7a275de09f9f91764550597b5420'],
@@ -34,6 +37,7 @@ export const releases: Record<string, [number, string][]> = {
     [28, 'a419c33eb059878a52a0126bd2e88a227fedff56877738356cedbb2b708d6441'],
     [28, '06906c52eaa79fce7552893e1fb5218dc1f7c129746ddbf1327e3bb84d274a2b'],
     [19, '09c7b5565255b9d6498c40931543d22af97fa7478f85b2af23f65e65c1c650d3'],
+    [19, '9668a46b0faaf08e7b91bd18b2a97270f78f8aa57789fa42bdf5bb10747afe1a'],
   ],
   '.ordo/rules/frontend.md': [
     [5, 'fb9a2107bfe8d8b09d8c183401b848aa64c75a60636265f8ef9e3d612cf03981'],

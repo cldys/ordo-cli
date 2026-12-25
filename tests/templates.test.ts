@@ -96,6 +96,7 @@ for (const type of types) {
     assert.ok(text.endsWith('<!-- ordo:init:v1:end -->\n'))
     assert.equal(text.match(/ordo:init:/g)?.length, 2)
     assert.deepEqual(text.match(/\.ordo\/rules\/\w+\.md/g), rules)
+    assert.match(text, /修改项目文件前.*common\.md/)
     assert.ok(text.includes(report))
     for (const path of rules) assert.ok(files.get(path)!.length > 0)
     assert.match(files.get(report)!.toString(), /^---\nname: ordo-acceptance-report\ndescription: .+\n---\n/)
