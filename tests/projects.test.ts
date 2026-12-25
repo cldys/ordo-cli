@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
-  appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync,
+  appendFileSync, chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync,
   readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -45,7 +45,10 @@ function snapshot(root: string, filesOnly = false) {
 }
 
 function init(cwd: string, args: string[] = [], expected = 0, program = entry, path = process.env.PATH) {
-  const invocation = ['init', ...args]
+  return run(cwd, ['init', ...args], expected, program, path)
+}
+
+function run(cwd: string, invocation: string[], expected = 0, program = entry, path = process.env.PATH) {
   const result = spawnSync(program, invocation, {
     cwd, env: { ...process.env, PATH: path }, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: 50000,
   })
@@ -191,12 +194,17 @@ test('A15 · invalid, ambiguous and conflicting type declarations leave the enti
   }
 })
 
-test('A15 · local template drift and edited generated files are both conflicts', t => {
-  const root = temp(t)
+function sourceCopy(t: TestContext) {
   const copy = temp(t)
-  init(root, ['--type=general'])
   for (const path of ['bin', 'src', 'templates', 'package.json']) cpSync(resolve(path), join(copy, path), { recursive: true })
   symlinkSync(resolve('node_modules'), join(copy, 'node_modules'))
+  return copy
+}
+
+test('A15 · local template drift and edited generated files are both conflicts', t => {
+  const root = temp(t)
+  const copy = sourceCopy(t)
+  init(root, ['--type=general'])
   appendFileSync(join(copy, 'templates/rules/common.md'), '\nTemplate revision\n')
   let before = snapshot(root)
   const target = '.ordo/rules/common.md'
@@ -206,6 +214,144 @@ test('A15 · local template drift and edited generated files are both conflicts'
   before = snapshot(root)
   assert.ok(init(root, [], 3).includes(target))
   assert.deepEqual(snapshot(root), before)
+})
+
+test('update accepts only --dry-run or standalone help and never bootstraps a project', t => {
+  const root = temp(t)
+  const before = snapshot(root)
+  assert.match(run(root, [entry, 'update', '--help'], 0, process.execPath, '/usr/bin:/bin'), /ordo update.*--dry-run/)
+  for (const args of [['--type', 'general'], ['--dry-run', '--dry-run'], ['--force'], ['--dry-run=true'],
+    ['--help', '--dry-run'], ['.'], ['--']]) run(root, ['update', ...args], 2)
+  for (const args of [['update'], ['update', '--dry-run']]) assert.match(run(root, args, 3), /ordo init/)
+  assert.deepEqual(snapshot(root), before)
+  mkdirSync(join(root, '.ordo'))
+  writeFileSync(join(root, config), '{"schemaVersion":1,"projectType":"general"}')
+  const partial = snapshot(root)
+  run(root, ['update'], 3)
+  assert.deepEqual(snapshot(root), partial)
+})
+
+test('update previews the same paths it upgrades and preserves project content across retries', t => {
+  const root = temp(t)
+  const copy = sourceCopy(t)
+  const program = join(copy, 'bin/ordo.mjs')
+  git(root, 'init', '--quiet', '--template=', '--initial-branch=main')
+  init(root, ['--type=fullstack'])
+  const rule = '.ordo/rules/common.md'
+  const skill = '.agents/skills/ordo-acceptance-report/SKILL.md'
+  const block = read(root, 'AGENTS.md').replaceAll('\n', '\r\n')
+  const extra = '\r\n## 团队约定\n请保留  \r\n'
+  const original = read(root, rule)
+  git(root, 'add', rule)
+  git(root, 'commit', '-qm', 'Before update')
+  git(root, 'add', 'AGENTS.md')
+  writeFileSync(join(root, rule), original + extra)
+  writeFileSync(join(root, 'AGENTS.md'), '开头\n' + block + '结尾\r\n')
+  chmodSync(join(root, 'AGENTS.md'), 0o640)
+  const missing = '.ordo/rules/frontend.md'
+  const missingSkill = '.agents/skills/openspec-propose/SKILL.md'
+  const expectedSkill = read(root, missingSkill)
+  rmSync(join(root, missing))
+  rmSync(join(root, missingSkill))
+  for (const path of ['.ordo/rules/team.md', '.agents/skills/team/SKILL.md', 'openspec/specs/team/spec.md',
+    'openspec/changes/active/tasks.md', 'openspec/changes/archive/old/proposal.md']) {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), '项目资料\n')
+  }
+  appendFileSync(join(root, 'openspec/config.yaml'), '\n# 本地配置\n')
+  rmSync(join(root, 'openspec/specs/.gitkeep'))
+  for (const path of ['agents/fullstack.md', 'rules/common.md', 'skills/ordo-acceptance-report/SKILL.md']) {
+    appendFileSync(join(copy, 'templates', path), '新版规范\n')
+  }
+  const before = snapshot(root)
+  init(root, [], 3, program)
+  const preview = run(root, ['update', '--dry-run'], 0, program)
+  assert.match(preview, /预览/)
+  assert.deepEqual(snapshot(root), before)
+  const result = run(root, ['update'], 0, program)
+  const changed = ['AGENTS.md', rule, skill, missing, missingSkill]
+  for (const path of changed) {
+    assert.ok(preview.includes(path), path)
+    assert.ok(result.includes(path), path)
+  }
+  assert.equal(read(root, rule), original + '新版规范\n' + extra)
+  const end = '<!-- ordo:init:v1:end -->'
+  assert.equal(read(root, 'AGENTS.md'), '开头\n' + block.replace(end, '新版规范\r\n' + end) + '结尾\r\n')
+  assert.equal(lstatSync(join(root, 'AGENTS.md')).mode & 0o777, 0o640)
+  assert.equal(read(root, skill), read(copy, 'templates/skills/ordo-acceptance-report/SKILL.md'))
+  assert.equal(read(root, missing), read(copy, 'templates/rules/frontend.md'))
+  assert.equal(read(root, missingSkill), expectedSkill)
+  const after = snapshot(root)
+  for (const [path, state] of before) {
+    if (state.bytes && !changed.includes(path)) assert.deepEqual(after.get(path), state, path)
+  }
+  assert.ok(!after.has('openspec/specs/.gitkeep'))
+  assert.equal(git(root, 'show', 'HEAD:' + rule), original.trim())
+  assert.equal(git(root, 'show', ':AGENTS.md'), block.replaceAll('\r\n', '\n').trim())
+  assert.match(run(root, ['update'], 0, program), /已是最新/)
+  assert.deepEqual(snapshot(root), after)
+})
+
+test('update refuses to replace a file that its owner cannot write even in a writable directory', t => {
+  const root = temp(t)
+  const copy = sourceCopy(t)
+  const program = join(copy, 'bin/ordo.mjs')
+  init(root, ['--type=general'])
+  const rule = '.ordo/rules/common.md'
+  appendFileSync(join(copy, 'templates/rules/common.md'), '新版规范\n')
+  rmSync(join(root, '.agents/skills/ordo-acceptance-report/SKILL.md'))
+  // Group write permission does not grant the owner write access.
+  chmodSync(join(root, rule), process.getuid?.() === 0 ? 0o444 : 0o464)
+  const before = snapshot(root)
+  for (const args of [['update', '--dry-run'], ['update']]) {
+    const output = run(root, args, 3, program)
+    assert.ok(output.includes(rule), output)
+    assert.deepEqual(snapshot(root), before)
+  }
+})
+
+test('update reports staging permission errors alongside file conflicts and planned additions', t => {
+  const root = temp(t)
+  init(root, ['--type=general'])
+  const rule = '.ordo/rules/common.md'
+  const skill = '.agents/skills/ordo-acceptance-report/SKILL.md'
+  writeFileSync(join(root, rule), '项目改写')
+  rmSync(join(root, skill))
+  chmodSync(join(root, '.ordo'), 0o555)
+  try {
+    const before = snapshot(root)
+    const output = run(root, ['update', '--dry-run'], 3)
+    for (const path of [rule, skill]) assert.ok(output.includes(path), output)
+    if (process.getuid?.() !== 0) assert.match(output, /EACCES.*\.ordo/)
+    assert.deepEqual(snapshot(root), before)
+  } finally {
+    chmodSync(join(root, '.ordo'), 0o755)
+  }
+})
+
+test('update blocks all writes on unknown edits, broken markers or links, including on preview', t => {
+  const root = temp(t)
+  init(root, ['--type=general'])
+  const original = read(root, 'AGENTS.md')
+  const rule = '.ordo/rules/common.md'
+  const skill = '.agents/skills/ordo-acceptance-report/SKILL.md'
+  rmSync(join(root, skill))
+  writeFileSync(join(root, rule), '本地规则，不能覆盖')
+  for (const content of [original + original, original.replace('Codex', 'CUSTOM'), '本地文件\n']) {
+    writeFileSync(join(root, 'AGENTS.md'), content)
+    const before = snapshot(root)
+    for (const args of [['update', '--dry-run'], ['update']]) {
+      const output = run(root, args, 3)
+      for (const path of ['AGENTS.md', rule, skill]) assert.ok(output.includes(path), output)
+      assert.deepEqual(snapshot(root), before)
+    }
+  }
+  writeFileSync(join(root, 'AGENTS.md'), original)
+  rmSync(join(root, rule))
+  symlinkSync(join(root, 'AGENTS.md'), join(root, rule))
+  assert.match(run(root, ['update'], 3), /链接/)
+  assert.ok(!existsSync(join(root, skill)))
+  assert.equal(read(root, 'AGENTS.md'), original)
 })
 
 test('A18 · an approved merge keeps a local path in user text only, and the next plan makes no writes', t => {

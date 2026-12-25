@@ -4,7 +4,7 @@ import type { ProjectType } from '../profiles.ts'
 import { inspectTools } from '../integrations/index.ts'
 import { render } from '../templates.ts'
 import { apply } from './apply.ts'
-import { plan } from './plan.ts'
+import { plan, type Operation } from './plan.ts'
 import { directory } from './paths.ts'
 import type { Inspection } from './inspect.ts'
 
@@ -15,7 +15,7 @@ async function checkWorkspace(base: Inspection, found: boolean) {
   }
 }
 
-export async function prepare(base: Inspection, type: ProjectType) {
+export async function prepare(base: Inspection, type: ProjectType, operation: Operation = 'init') {
   const files = await render(type)
   const tools = await inspectTools(base.root, !!base.existing, files)
   await checkWorkspace(base, tools.rootFound)
@@ -23,7 +23,7 @@ export async function prepare(base: Inspection, type: ProjectType) {
     if (files.has(path)) throw new Error(`${path} 同时来自 Ordo 模板和 OpenSpec`)
     files.set(path, bytes)
   }
-  const result = await plan(base, type, files, tools.rootFound)
+  const result = await plan(base, type, files, tools.rootFound, operation)
   return {
     ...result,
     messages: tools.messages,

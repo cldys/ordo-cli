@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path'
 import { inspect } from '../src/init/inspect.ts'
 import { plan } from '../src/init/plan.ts'
 import { apply } from '../src/init/apply.ts'
+import { types } from '../src/profiles.ts'
+import { render } from '../src/templates.ts'
 
 const block = '<!-- ordo:init:v1:start -->\n规则\n<!-- ordo:init:v1:end -->\n'
 const candidates = new Map(Object.entries({
@@ -29,6 +31,40 @@ async function setup(t: TestContext) {
   const prepare=async()=>plan(await inspect(root),'general',candidates,false)
   return {root, path,put,read,prepare}
 }
+test('update recognizes every current profile as a safe baseline for the next release', async t => {
+  for (const type of types) {
+    const { root, read } = await setup(t)
+    const files = await render(type)
+    files.set('openspec/config.yaml', candidates.get('openspec/config.yaml')!)
+    await apply(await plan(await inspect(root), type, files, false))
+    const newer = new Map(files)
+    for (const [path, bytes] of files) {
+      if (path.startsWith('openspec/')) continue
+      const text = path === 'AGENTS.md'
+        ? bytes.toString().replace('<!-- ordo:init:v1:end -->', 'new\n<!-- ordo:init:v1:end -->')
+        : bytes.toString() + 'new\n'
+      newer.set(path, Buffer.from(text))
+    }
+    await apply(await plan(await inspect(root), type, newer, true, 'update'))
+    for (const [path, bytes] of newer) assert.equal(await read(path), bytes.toString(), type + ' ' + path)
+  }
+})
+
+test('update distinguishes a removed official section from an appended project rule', async t => {
+  const { root, read, put } = await setup(t)
+  const files = await render('general')
+  files.set('openspec/config.yaml', candidates.get('openspec/config.yaml')!)
+  await apply(await plan(await inspect(root), 'general', files, false))
+  const path = '.ordo/rules/common.md'
+  const prior = await read(path)
+  const shorter = prior.slice(0, prior.lastIndexOf('\n## '))
+  const extra = '\n项目专用规则\r\n'
+  await put(path, prior.replaceAll('\n', '\r\n') + extra)
+  files.set(path, Buffer.from(shorter))
+  await apply(await plan(await inspect(root), 'general', files, true, 'update'))
+  assert.equal(await read(path), shorter.replaceAll('\n', '\r\n') + extra)
+})
+
 test('A11 keeps UTF-8, original bytes, permissions, CRLF and user edits outside markers', async t=>{
   for(const original of ['原有说明','保留\r\n','用户路径 /Users/example\n']){
     const {put,path,prepare,read}=await setup(t)

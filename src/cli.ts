@@ -4,38 +4,59 @@ import { types, recommend, type ProjectType } from './profiles.ts'
 import { inspect } from './init/inspect.ts'
 import { prepare } from './init/index.ts'
 import { message } from './init/paths.ts'
-import { PlanConflict, type Action } from './init/plan.ts'
+import { PlanConflict, type Action, type Operation } from './init/plan.ts'
 
-const usage = '用法  ordo init [--type general|frontend|backend|fullstack]\n      ordo init --help'
+const usage = `用法  ordo init [--type general|frontend|backend|fullstack]
+      ordo update [--dry-run]
+      ordo init --help
+      ordo update --help`
 const labels = { general: '通用', frontend: '前端', backend: '后端', fullstack: '全栈' }
 
-function parse([command, ...args]: string[]) {
-  if (command !== 'init' || args.includes('--')) throw new Error('仅支持 ordo init')
-  if (args.length === 1 && args[0] === '--help') return 'help'
-  const { values } = parseArgs({ args, options: { type: { type: 'string', multiple: true } } })
-  if (values.type === undefined) return
-  const value = values.type[0] as ProjectType
-  if (values.type.length !== 1 || !types.includes(value)) throw new Error('请仅提供一个有效的小写项目类型')
-  return value
+interface Options {
+  command: Operation
+  type?: ProjectType
+  help?: boolean
+  dryRun?: boolean
 }
 
-function list(actions: Action[]) {
-  for (const [kind, label] of [['create', '创建'], ['merge', '合并'], ['skip', '跳过']]) {
+function parse([command, ...args]: string[]): Options {
+  if (command !== 'init' && command !== 'update') throw new Error('请选择 ordo init 或 ordo update')
+  if (args.length === 1 && args[0] === '--help') return { command, help: true }
+  if (command === 'update') {
+    if (!args.length) return { command }
+    if (args.length === 1 && args[0] === '--dry-run') return { command, dryRun: true }
+    throw new Error('ordo update 仅支持单独使用 --dry-run 或 --help')
+  }
+  if (args.includes('--')) throw new Error('ordo init 不接受路径')
+  const { values } = parseArgs({ args, options: { type: { type: 'string', multiple: true } } })
+  if (values.type === undefined) return { command }
+  const value = values.type[0] as ProjectType
+  if (values.type.length !== 1 || !types.includes(value)) throw new Error('请仅提供一个有效的小写项目类型')
+  return { command, type: value }
+}
+
+function list(actions: Action[], command: Operation) {
+  for (const [kind, label] of [['create', '创建'], ['update', '更新'], ['merge', '合并'], ['skip', '跳过']]) {
+    if (kind === 'skip' && command === 'update') continue
     const paths = actions.filter(a => a.kind === kind).map(a => a.path)
     if (paths.length) console.log(`${label} ${paths.length}  ${paths.join('、')}`)
   }
 }
 
 export async function main(args: string[]): Promise<number> {
-  let requested: ReturnType<typeof parse>
+  let options: Options
   try {
-    requested = parse(args)
+    options = parse(args)
   } catch (error) {
     console.error(`参数错误  ${message(error)}\n${usage}`)
     return 2
   }
-  if (requested === 'help') {
-    console.log(usage + '\n在当前目录初始化 Codex 研发规则。首次非交互调用需指定 --type，已有正文仅经确认后追加。')
+  const { command, type: requested, dryRun } = options
+  if (options.help) {
+    console.log(usage)
+    console.log(command === 'update'
+      ? '按已初始化的项目类型升级研发规范。--dry-run 仅预览变更和冲突，不写项目。'
+      : '在当前目录初始化 Codex 研发规则。首次非交互调用需指定 --type，已有正文仅经确认后追加。')
     return 0
   }
   const tty = process.stdin.isTTY && process.stdout.isTTY
@@ -57,6 +78,7 @@ export async function main(args: string[]): Promise<number> {
   let pending: Action[] | undefined
   const done: string[] = []
   try {
+    if (dryRun) console.log('预览  仅检查升级计划，不写入项目')
     const base = await inspect(process.cwd())
     console.log('目标  ' + base.root)
     for (const folder of base.leftovers) console.error(`提示  保留旧暂存区 .ordo/${folder}，请单独核对`)
@@ -64,6 +86,9 @@ export async function main(args: string[]): Promise<number> {
       throw new Error(`.ordo/config.json 已选 ${base.savedType}，无法切换为 ${requested}`)
     }
     let type = requested ?? base.savedType
+    if (command === 'update' && (!type || !base.existing)) {
+      throw new Error('当前项目尚未完成初始化，请先运行 ordo init')
+    }
     if (!type) {
       if (!tty) {
         console.error('非交互首次运行请指定 --type\n' + usage)
@@ -76,11 +101,16 @@ export async function main(args: string[]): Promise<number> {
       }))
     }
     console.log(`类型  ${labels[type]} ${type}`)
-    const p = await prepare(base, type)
+    const p = await prepare(base, type, command)
     cancel.signal.throwIfAborted()
     for (const line of p.messages) console.log('本机  ' + line)
     for (const line of p.warnings) console.error('提示  ' + line)
-    list(p.actions)
+    list(p.actions, command)
+    const changes = p.actions.filter(a => a.kind !== 'skip')
+    if (dryRun) {
+      console.log(changes.length ? `结果  待升级 ${changes.length} 项，未改动目标文件` : '结果  已是最新，未改动文件')
+      return 0
+    }
     const prompts = p.actions.filter(a => a.confirm)
     if (prompts.length) {
       if (!tty) throw new Error('需要终端确认合并 ' + prompts.map(a => a.path + '（' + a.confirm + '）').join('、'))
@@ -91,9 +121,13 @@ export async function main(args: string[]): Promise<number> {
         message: '确认合并以上全部内容？请暂停其他编辑', initialValue: false, active: '是', inactive: '否',
       }))) throw new Error('已取消合并')
     }
-    pending = p.actions.filter(a => a.kind !== 'skip')
+    pending = changes
     await p.execute(cancel.signal, done)
-    console.log(pending.length ? '结果  初始化完成，已核实 OpenSpec 根和全部项目文件' : '结果  已就绪，未改动文件')
+    if (command === 'update') {
+      console.log(pending.length ? '结果  升级完成，已核实受管文件' : '结果  已是最新，未改动文件')
+    } else {
+      console.log(pending.length ? '结果  初始化完成，已核实 OpenSpec 根和全部项目文件' : '结果  已就绪，未改动文件')
+    }
     console.log('提示  请在项目根新开 Codex 会话。技能实际触发尚未验证。')
     return 0
   } catch (error) {
@@ -102,9 +136,9 @@ export async function main(args: string[]): Promise<number> {
       console.error(aborted ? '已中断' : '执行失败  ' + message(error))
       console.error('已写入  ' + (done.join('、') || '无'))
       console.error('未核实  ' + (pending.filter(a => !done.includes(a.path)).map(a => a.path).join('、') || '项目文件与 OpenSpec 根'))
-      console.error('请核对现场并重新运行 ordo init，保留已有内容。')
+      console.error(`请核对现场并重新运行 ordo ${command}，保留已有内容。`)
     } else {
-      if (error instanceof PlanConflict) list(error.actions)
+      if (error instanceof PlanConflict) list(error.actions, command)
       console.error((aborted ? '已中断' : '停止  ' + message(error)) + '\n未改动目标文件。')
     }
     return aborted ? 130 : pending ? 1 : 3

@@ -49,7 +49,7 @@ export async function apply(p: Plan, signal?: AbortSignal, done: string[] = [], 
             throw new Error(`${a.path} 在写入前发生变化，请重新核对`)
           }
           signal?.throwIfAborted()
-          if (a.kind === 'merge') {
+          if (a.before) {
             await rename(tmp, target)
             exists = false
           } else {

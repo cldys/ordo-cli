@@ -1,6 +1,6 @@
 # ordo-cli
 
-在 macOS 的项目根运行 `ordo init`，为 Codex 配置研发规则、项目级 OpenSpec 和验收报告技能。当前仅提供 `init`，源码直接运行。
+在 macOS 的项目根运行 `ordo init`，为 Codex 配置研发规则、项目级 OpenSpec 和验收报告技能。已接入的项目用 `ordo update` 升级规范。
 
 ## 在本机使用
 
@@ -22,6 +22,21 @@ ordo init
 
 **在独立的项目根运行。** 单仓全栈只在仓库根执行一次。多个独立仓库分别初始化。类型记在 `.ordo/config.json`。重复运行会核对文件并补缺，已有文件有差异会停止。原有 `AGENTS.md` 或 OpenSpec 配置需要追加时，只询问一次，默认拒绝。写入时请暂停其他编辑。
 
+## 升级已有项目
+
+在已初始化的项目根运行以下命令。建议先预览，核对路径后再执行。升级使用本机 Ordo 模板和本机 OpenSpec 生成的技能，沿用 `.ordo/config.json` 中的项目类型。
+
+```zsh
+ordo update --dry-run
+ordo update
+```
+
+预览列出拟创建、更新、合并的文件和冲突，不写项目。正式升级重新检查现场，无冲突时直接执行，补齐缺少的受管文件。再次运行显示「已是最新」时不会重写文件。升级后在项目根新开 Codex 会话。
+
+- **定制内容**　保留 `AGENTS.md` 受管区外的文字、完整官方规则后追加的项目约定以及独立规则和技能。项目配置、业务规格、活动变更、历史归档和 Git 索引保持原样。
+- **冲突**　若受管区标记损坏、正文被改写或找不到匹配的已发布版本，预检返回 3，整批不写。先备份并核对列出的文件，将项目约定放到受管区外或规则末尾，确认官方部分后重新预览。不要直接删除规则或规格目录。
+- **中断**　升级逐个发布文件。按提示核对已写入和未核实项，排除原因后重跑 `ordo update`。已完成项会跳过，旧暂存区保留供检查。需要回退时从备份或版本控制逐项恢复相关文件。
+
 ## 在 Codex 中协作
 
 完成初始化后，在目标项目根新开 Codex 会话。四种类型共享同一套研发约定。
@@ -41,19 +56,17 @@ ordo init
 
 常规技术选择由 Codex 处理。重大设计分歧、业务方向决策、不可逆高风险操作或无法自行排除的阻塞才交给你决定。用户明确指定交互式技能时遵循相应停点。规则由后续 Codex 会话执行，受实际工具和权限限制。最终业务验收由你决定。
 
-**已有项目**　新版规则随新初始化生效。旧版受管区、规则或技能与当前模板不同，重跑会列明冲突并停止，不会静默升级。
-
 ## 环境和维护
 
 - 需要 Node.js 24.12 以上的 24.x、可执行的 Codex CLI、支持 Codex 项目作用域的 OpenSpec CLI，以及机器上的 Superpowers 插件和设计指定的五项技能。缺失时命令会报告原因。
-- 仅工具自身需要 npm 依赖。新克隆或依赖目录缺失时，在 `ordo-cli` 源码目录运行 `npm ci`。模板在 `templates/`，修改后下一次初始化直接读取。已接入项目会保留现有规则。
-- `init` 不调用模型，不安装外部工具，不修改 Git、用户技能或全局入口。异常中断后先核对提示，再以原类型重跑。旧暂存区会保留并提示。
+- 仅工具自身需要 npm 依赖。新克隆或依赖目录缺失时，在 `ordo-cli` 源码目录运行 `npm ci`。初始化和升级直接读取 `templates/`。
+- 两个命令都不调用模型，不安装外部工具，不修改 Git、用户技能或全局入口。初始化异常中断后先核对提示，再以原类型重跑。
 - 退出码 `0` 表示帮助或核验成功，`2` 表示参数错误，`3` 表示前置条件未满足、冲突或取消，`1` 表示执行或回读失败，`130` 表示中断。
 
 ## 验证
 
 在源码目录运行 `npm run typecheck` 和 `npm test`。自动化测试依赖上述本机工具、Git 和 `/usr/bin/python3`，后者用于驱动真实终端。测试在独立临时项目中运行，不启动模型。真实会话按[宿主输入](tests/host/prompts.md)单独复验。
 
-现行约定见 [本仓库研发流程](openspec/specs/repository-workflow/spec.md)、[初始化行为](openspec/specs/project-init/spec.md) 和 [生成项目的研发流程](openspec/specs/generated-workflow/spec.md)。
+现行约定见 [本仓库研发流程](openspec/specs/repository-workflow/spec.md)、[初始化行为](openspec/specs/project-init/spec.md)、[规范升级](openspec/specs/project-update/spec.md) 和 [生成项目的研发流程](openspec/specs/generated-workflow/spec.md)。
 
 首版资料保留设计时的确认与归档流程，后续变化以现行规格为准。[首版设计](docs/init-design.md) · [决策](docs/init-decisions.md) · [验收标准](docs/init-acceptance.md) · [首版验收记录](docs/init-results.md)

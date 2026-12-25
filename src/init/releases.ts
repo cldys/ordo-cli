@@ -1,0 +1,77 @@
+// Published resources, indexed by destination (and profile for the AGENTS block).
+// Each entry is [LF count, SHA-256 of UTF-8 with LF endings]. Keep older entries
+// when registering new render() outputs. Never take this allowlist from the target.
+// Ordo 4750281, ae2524c, 4f78e37, b35f2fb and the project OpenSpec skills in 5187f6b.
+export const releases: Record<string, [number, string][]> = {
+  'AGENTS.md:general': [
+    [24, '95a1165387a4f6c02f3ca9f05e849e69cb21ddca0d39c5ed014a15ce4746e5f2'],
+    [20, '62393ea35996c5ac5ed1e2530d4df28875ee36a6d06bfacf1053893f16e6a223'],
+    [22, 'e8646b1530cf712bc794787ae4c6194d3986b25f48f616177d891c43184f62a5'],
+  ],
+  'AGENTS.md:frontend': [
+    [26, '0b9c0272f637b5590d426f46746748d29c28578fb21dba91de99569ef9487e64'],
+    [22, '429cb361782416eecc74dc0e272d8361c80facebaf630001b380f1f7aa55953c'],
+    [24, '3351a14cbf87621aaa75f3afa569bd280e626be32bae085ce57fbd110e9b1aaf'],
+  ],
+  'AGENTS.md:backend': [
+    [26, 'bcb2323bea82ad747e17346a402230bdb090f6054f9c697da4d9e91ca7d14cca'],
+    [22, 'b9da7352de97ffd65edc5659646a97e7a6566d751bf96fcc96e53f6a2002a4aa'],
+    [24, '8c3bc3da8e69bbda4031a553e372d0f1208cc461c9d8243c4b838f13e4a72f9e'],
+  ],
+  'AGENTS.md:fullstack': [
+    [30, '8f67590e5ec4868fe291aebfd089c4dc771f7a275de09f9f91764550597b5420'],
+    [26, '43fda7cd4f80a6bb4b0f30dc1682ad3997db8e86200c73e321bf745dc2a1fa1b'],
+    [28, 'bf0009d47351cf7ce5d325732eb1876dc052c7da70bcd063605686371fddf5f6'],
+  ],
+  '.ordo/rules/frontend.md': [
+    [5, 'fb9a2107bfe8d8b09d8c183401b848aa64c75a60636265f8ef9e3d612cf03981'],
+  ],
+  '.ordo/rules/backend.md': [
+    [5, '2f5be76a36ccdeb5eabe0c0cbcd64e4a478ab3e9552a4e64419e5c3f9382d383'],
+  ],
+  '.ordo/rules/fullstack.md': [
+    [5, '423ac7a12a39c368f7c319f5b776eb36cd40cf8f6707a202841245491009943c'],
+  ],
+  '.ordo/rules/common.md': [
+    [20, 'b60f9831a6d2ad0b159da69e76f1f3615d09e3748adec5e5b0bbb046087a5aee'],
+    [29, '149f53dd59fddbecdde2c8bcdb3a5a246853f5cae45113cbcd616452ed8d87b9'],
+    [32, 'ceb9a1fea4a985cc76ec743297eb6a0f71b89fdafe3e5f09ca9ba8d88a926eb1'],
+    [40, 'd4cb6d10ad3d2fdf3a0fa14175d2a87cc394fa7520fd0f30d74deb9a06d8561f'],
+  ],
+  '.agents/skills/ordo-acceptance-report/SKILL.md': [
+    [17, '2c19fedbbecdc7c00840b0c8f4d8e9552b40328ad89566192a9d9a0b45d6b66c'],
+    [23, '1a23727bcbf69fa09a6c44dbbdde911f92f7f2687db7b2b91aafaa1dd58ff768'],
+    [23, 'ff22989003b5c4dd475335c6308c28dafd6036f5da0dfde254b68852730a2eec'],
+    [25, '2c204a5389623bcdc2ed0ae3b34d506b765a4fb74262eeb61c2168bfdadcf408'],
+  ],
+  '.agents/skills/openspec-apply-change/SKILL.md': [
+    [219, 'db257a5123c9552bbc37da1c16bbfd388111d3e11c967d7b734aa05216e08e64'],
+  ],
+  '.agents/skills/openspec-archive-change/SKILL.md': [
+    [245, 'f640747037f784e5efea61d85e6110339035480944513b50ff92301eb97e08c0'],
+  ],
+  '.agents/skills/openspec-explore/SKILL.md': [
+    [368, 'a112b3b8739af80a36c27b678f0d0ebfaa9e55794729b663d7ba5b8c5a59d211'],
+  ],
+  '.agents/skills/openspec-propose/SKILL.md': [
+    [187, 'b293df391b46cc3f8e2de010d87ba6798e6a63bef90436daf6d4469f7b7e9992'],
+  ],
+  '.agents/skills/openspec-sync-specs/SKILL.md': [
+    [293, '282d66a928e6548bb70436e3dee129410a4b4a676a614934da84bda1a054a7e4'],
+  ],
+  '.agents/skills/openspec-update-change/SKILL.md': [
+    [112, '1351cbf78f8662eeab888848a0f210ebddcb0bb3bbf7a94a978b4f93bff9fa6a'],
+  ],
+  '.agents/skills/openspec/SKILL.md': [
+    [68, '3efb997a866ba916c340a5e2f24ed7b9d0576460e13658849c8cb05d51ca6885'],
+  ],
+  '.agents/skills/openspec/references/answers.md': [
+    [43, '859b359660cfad7f8fe3a365ee382428f4ee11e64ad4f65aa3ea891f91962de2'],
+  ],
+  '.agents/skills/openspec/references/project-config.md': [
+    [22, 'e34469441c3b325a5d62378502a15970ff702e09c013427032a152fa8a76e3e9'],
+  ],
+  '.agents/skills/openspec/references/where-things-stand.md': [
+    [10, '7abd5d2b62a3818a7a8e920d2207e609150564b7fd9c26043e922463380f8371'],
+  ],
+}
