@@ -26,5 +26,5 @@
 
 使用机器级 Superpowers。故障先用 `superpowers:systematic-debugging` 查根因，行为变化用 `superpowers:test-driven-development` 做回归。主 Agent 使用 `superpowers:requesting-code-review` 发起新上下文只读审查，用 `superpowers:receiving-code-review` 核实并处理意见。审查者不再派发。
 
-完成前用 `superpowers:verification-before-completion` 实测当前版本。交付或请求验收报告时读取 `.agents/skills/ordo-acceptance-report/SKILL.md`。跳过重复的 `brainstorming`、`writing-plans`、`executing-plans` 和 `finishing-a-development-branch` 默认流程。
+开发交付前用 `superpowers:verification-before-completion` 实测当前版本。交付或用户索要验收报告时读取 `.agents/skills/ordo-acceptance-report/SKILL.md`。日常在对话中简述结果，复杂任务或明确要求完整报告时逐项说明。仅索要报告时只核实已有证据。跳过重复的 `brainstorming`、`writing-plans`、`executing-plans` 和 `finishing-a-development-branch` 默认流程。
 <!-- ordo:init:v1:end -->

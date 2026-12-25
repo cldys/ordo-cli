@@ -103,7 +103,7 @@ for (const type of types) {
 }
 
 // These checks catch missing instructions in the rendered files. B08 exercises the decisions in Codex.
-test('B07/B08 · distinguish planning, implementation, archive, commit and user acceptance', async () => {
+test('B07–B12 · distinguish planning, implementation, archive, commit and user acceptance', async () => {
   const files = await render('general')
   const root = files.get('AGENTS.md')!.toString()
   const rules = files.get('.ordo/rules/common.md')!.toString()
@@ -129,7 +129,15 @@ test('B07/B08 · distinguish planning, implementation, archive, commit and user 
     '默认不推送', '非 Git 项目不擅自建仓', '不创建空提交', '最终业务验收由用户决定']) {
     assert.ok(rules.includes(condition), condition)
   }
-  assert.match(report, /归档路径[\s\S]*短哈希[\s\S]*只读报告/)
+  assert.match(report, /只读报告.*已有.*补测.*归档.*提交/)
+  assert.match(report, /日常交付.*几句话.*短哈希/)
+  assert.match(report, /复杂任务.*完整验收报告.*逐项/)
+  assert.match(report, /归档路径.*短哈希/)
+  assert.match(report, /失败.*实际.*预期/)
+  assert.match(report, /未验证.*未执行.*旧版本.*部分/)
+  assert.match(report, /通过.*当前版本.*无.*反例/)
+  assert.match(report, /模拟测试.*真实环境.*独立审查.*用户.*验收/)
+  assert.doesNotMatch(report, /每个场景单独一行/)
 })
 
 async function moduleFixture(t: TestContext) {
