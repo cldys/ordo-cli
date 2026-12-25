@@ -3,18 +3,19 @@ import { isUtf8 } from 'node:buffer'
 import { isAbsolute, join } from 'node:path'
 import { parse } from 'yaml'
 import { type Context, run } from './commands.ts'
-import { skillName } from './skills.ts'
+import { skillIssue } from './skills.ts'
 
 export const core = ['openspec', 'openspec-explore', 'openspec-propose', 'openspec-update-change',
   'openspec-apply-change', 'openspec-sync-specs', 'openspec-archive-change']
 
-const marker = '.agents/skills/.openspec-target'
+export const marker = '.agents/skills/.openspec-target'
 const config = 'openspec/config.yaml'
-const expected = [
-  config, 'openspec/specs/.gitkeep', 'openspec/changes/archive/.gitkeep', marker,
+export const projectSkillFiles = [
+  marker,
   ...core.map(name => '.agents/skills/' + name + '/SKILL.md'),
   ...['answers', 'project-config', 'where-things-stand'].map(name => '.agents/skills/openspec/references/' + name + '.md')
 ]
+const expected = [config, 'openspec/specs/.gitkeep', 'openspec/changes/archive/.gitkeep', ...projectSkillFiles]
 
 export async function queryRoot(ctx: Context, program: string) {
   const { code, stdout } = await run(ctx, program, ['list', '--json'])
@@ -78,12 +79,8 @@ export async function generate(ctx: Context, program: string, existingConfig: bo
     }
   }
   for (const name of core) {
-    const path = '.agents/skills/' + name + '/SKILL.md'
-    const text = files.get(path)!.toString()
-    if (skillName(text) !== name) throw new Error('OpenSpec 技能元数据异常 ' + path)
-    for (const [ref] of text.matchAll(/\breferences\/[\w-]+\.md\b/g)) {
-      if (!files.has('.agents/skills/' + name + '/' + ref)) throw new Error(path + ' 缺少引用 ' + ref)
-    }
+    const issue = skillIssue('.agents/skills/' + name + '/SKILL.md', files)
+    if (issue) throw new Error('OpenSpec ' + issue.message)
   }
   const data = parse(files.get(config)!.toString())
   if (files.get(marker)!.toString().trim() !== 'codex' || data?.schema !== 'spec-driven' ||

@@ -53,11 +53,15 @@ export async function validateWorkflow(ctx: Context, program: string) {
     ['archive', '--yes', '--skip-specs'],
     ['validate', '--all', '--strict', '--archived', '--no-interactive', '--json'],
   ]) {
-    const { code, stdout } = await run(ctx, program, [command, '--help'])
-    const flags = new Set(stdout.split(/[,\s]+/))
-    const missing = options.filter(option => !flags.has(option))
-    if (code) problems.push(`无法读取 openspec ${command} --help`)
-    else if (missing.length) problems.push(`openspec ${command} 缺少选项 ${missing.join('、')}`)
+    try {
+      const { code, stdout } = await run(ctx, program, [command, '--help'])
+      const flags = new Set(stdout.split(/[,\s]+/))
+      const missing = options.filter(option => !flags.has(option))
+      if (code) problems.push(`无法读取 openspec ${command} --help`)
+      else if (missing.length) problems.push(`openspec ${command} 缺少选项 ${missing.join('、')}`)
+    } catch (error) {
+      problems.push(`无法读取 openspec ${command} --help，${error instanceof Error ? error.message : error}`)
+    }
   }
   for (const [scope, ...flags] of [['规格与活动变更', '--all', '--strict'], ['归档任务', '--archived']]) {
     const command = 'openspec validate ' + flags.join(' ') + ' --no-interactive --json'

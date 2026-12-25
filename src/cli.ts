@@ -1,6 +1,7 @@
 import { homedir } from 'node:os'
 import { parseArgs, styleText } from 'node:util'
 import { confirm, intro, log, outro, select } from '@clack/prompts'
+import { checkProject } from './check.ts'
 import { types, recommend, type ProjectType } from './profiles.ts'
 import { inspect } from './init/inspect.ts'
 import { prepare } from './init/index.ts'
@@ -107,7 +108,6 @@ export async function main(args: string[]): Promise<number> {
     }[command])
     return 0
   }
-  const operation = command === 'check' ? 'update' : command
   const tty = process.stdin.isTTY && process.stdout.isTTY
   const interactiveInit = tty && command === 'init'
   const cancel = new AbortController()
@@ -137,7 +137,7 @@ export async function main(args: string[]): Promise<number> {
       throw new Error(`.ordo/config.json 已选 ${base.savedType}，无法切换为 ${requested}`)
     }
     let type = requested ?? base.savedType
-    if (operation === 'update' && (!type || !base.existing)) {
+    if (command !== 'init' && (!type || !base.existing)) {
       throw new Error('当前项目尚未完成初始化，请先运行 ordo init')
     }
     if (!type) {
@@ -155,31 +155,33 @@ export async function main(args: string[]): Promise<number> {
       if (interactiveInit) log.step(selected)
       else console.log(selected)
     }
-    const p = await prepare(base, type, operation)
-    cancel.signal.throwIfAborted()
-    if (interactiveInit) {
-      showEnvironment(p.environment)
-    } else {
-      for (const line of p.messages) console.log('本机  ' + line)
-      for (const line of p.warnings) console.error('提示  ' + line)
-      if (command !== 'check') list(p.actions, operation)
-    }
-    const changes = p.actions.filter(a => a.kind !== 'skip')
     if (command === 'check') {
-      const { messages, problems } = await p.check()
+      const report = await checkProject(base)
       cancel.signal.throwIfAborted()
-      for (const line of messages) console.log('校验  ' + line)
-      if (changes.length) {
-        console.error('待升级  ' + changes.map(a => a.path).join('、') + '，请先运行 ordo update --dry-run')
+      for (const line of report.messages) console.log('本机  ' + line)
+      for (const line of report.warnings) console.error('提示  ' + line)
+      for (const line of report.validation) console.log('校验  ' + line)
+      if (report.outdated.length) {
+        console.error('待升级  ' + report.outdated.join('、') + '，请先运行 ordo update --dry-run')
       }
-      for (const problem of problems) console.error('问题  ' + problem)
-      if (changes.length || problems.length) {
+      for (const problem of report.problems) console.error('问题  ' + problem)
+      if (report.outdated.length || report.problems.size) {
         console.error('结果  检查未通过，未改动项目')
         return 3
       }
       console.log('结果  检查通过，未改动项目')
       return 0
     }
+    const p = await prepare(base, type, command)
+    cancel.signal.throwIfAborted()
+    if (interactiveInit) {
+      showEnvironment(p.environment)
+    } else {
+      for (const line of p.messages) console.log('本机  ' + line)
+      for (const line of p.warnings) console.error('提示  ' + line)
+      list(p.actions, command)
+    }
+    const changes = p.actions.filter(a => a.kind !== 'skip')
     if (dryRun) {
       console.log(changes.length ? `结果  待升级 ${changes.length} 项，未改动目标文件` : '结果  已是最新，未改动文件')
       return 0
@@ -215,7 +217,7 @@ export async function main(args: string[]): Promise<number> {
       console.error('未核实  ' + (pending.filter(a => !done.includes(a.path)).map(a => a.path).join('、') || '项目文件与 OpenSpec 根'))
       console.error(`请核对现场并重新运行 ordo ${command}，保留已有内容。`)
     } else {
-      if (error instanceof PlanConflict && command !== 'check') list(error.actions, operation)
+      if (error instanceof PlanConflict && command !== 'check') list(error.actions, command)
       console.error((aborted ? '已中断' : '停止  ' + message(error)) + '\n未改动目标文件。')
     }
     return aborted ? 130 : pending ? 1 : 3

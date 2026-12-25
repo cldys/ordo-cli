@@ -1,10 +1,10 @@
-import { access, constants, readdir } from 'node:fs/promises'
+import { access, constants } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { parse } from 'yaml'
 import type { ProjectType } from '../profiles.ts'
 import { config, inspect, readYaml, type Inspection } from './inspect.ts'
-import { directory, folded, message, original, utf8, writableParent, type Original, type Root } from './paths.ts'
+import { message, original, utf8, writableParent, type Original } from './paths.ts'
+import { checkSkills } from './skills.ts'
 import { managedBlock, updateFile } from './update.ts'
 
 export type Operation = 'init' | 'update'
@@ -40,51 +40,6 @@ function scope(path: string, before: Original): Action {
     throw new Error(`${path} 追加作用域将改变原配置，请手动核对`)
   }
   return { path, before, bytes, kind: 'merge', confirm: '追加项目技能作用域' }
-}
-
-async function checkExtras(base: Root, parent: string, files: Map<string, Buffer>) {
-  if (!await directory(base, parent)) return
-  for (const item of await readdir(join(base.root, parent))) {
-    const path = join(parent, item)
-    if (files.has(path)) continue
-    if (![...files.keys()].some(key => key.startsWith(path + '/'))) {
-      throw new Error(`${path} 不在当前模板或 OpenSpec 技能清单中，请核对额外附件`)
-    }
-    await checkExtras(base, path, files)
-  }
-}
-
-async function checkSkills(base: Root, files: Map<string, Buffer>, conflicts: Set<string>) {
-  const parent = '.agents/skills'
-  if (!await directory(base, parent)) return
-  const names = new Set([...files.keys()].filter(p => p.startsWith(parent + '/') && p.endsWith('/SKILL.md'))
-    .map(path => path.split('/')[2]))
-  // Codex also discovers skills grouped under vendor directories.
-  async function visit(folder: string) {
-    for (const entry of await readdir(join(base.root, folder), { withFileTypes: true })) {
-      const path = join(folder, entry.name)
-      if (entry.name.startsWith('.')) continue
-      try {
-        if (folder === parent && names.has(entry.name)) {
-          await checkExtras(base, path, files)
-          continue
-        }
-        if (entry.isSymbolicLink()) throw new Error(`技能链接 ${path} 来源无法核实`)
-        if (!entry.isDirectory()) continue
-        const meta = await original(base, join(path, 'SKILL.md'))
-        if (!meta) {
-          await visit(path)
-          continue
-        }
-        const front = utf8(meta.bytes, path).match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
-        const name = front && parse(front[1])?.name
-        if (typeof name === 'string' && names.has(folded(name))) {
-          throw new Error(`${path}/SKILL.md 与 ${parent}/${name}/SKILL.md 声明同名技能`)
-        }
-      } catch (error) { conflicts.add(message(error)) }
-    }
-  }
-  await visit(parent)
 }
 
 async function action(base: Inspection, path: string, bytes: Buffer, rootFound: boolean, operation: Operation): Promise<Action> {
@@ -149,7 +104,7 @@ export async function plan(base: Inspection, type: ProjectType, candidates: Map<
   files.set(config, Buffer.from(JSON.stringify({ schemaVersion: 1, projectType: type }, null, 2) + '\n'))
   const actions: Action[] = []
   const conflicts = new Set<string>()
-  await checkSkills(base, files, conflicts)
+  await checkSkills(base, new Set(files.keys()), conflicts)
   for (const [path, bytes] of [...files].sort(([a], [b]) => priority(a) - priority(b))) {
     try {
       const item = await action(base, path, bytes, rootFound, operation)

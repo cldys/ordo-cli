@@ -19,6 +19,7 @@
 
 ## 同步与归档
 
+- 升级 OpenSpec 后首次同步主规格前，在业务项目外用隔离样例核实 ADDED 同名同文和异文、MODIFIED 目标存在和缺失时的合并结果，确认归档只同步一次且归档任务检查能识别未完成项。仅核对命令选项不足以确认这些行为。
 - 参考 `.agents/skills/openspec-archive-change/SKILL.md` 与 `.agents/skills/openspec-sync-specs/SKILL.md`。项目保护适用于所有入口。写主规格前严格校验变更，检查含 INFO 在内的合并提示，逐项比对全部目标。ADDED 同名同文跳过，异文或其他冲突整批停写核实，禁止隐式覆盖。确需修改时明确用 MODIFIED，保留完整需求和仍有效场景。
 - 仅在任务完成、必要验证和独立审查通过后同步或归档。常规交付用 `openspec archive <名称> --yes` 一次同步归档。仅无增量或确认全部已同步时加 `--skip-specs`。部分同步先核实补齐，避免重复合并。未完成保持活动，失败保留现场，排除原因再继续。
 - 归档后核对主规格、归档目录和活动清单。运行 `openspec validate --all --strict --no-interactive`，另用 `openspec validate --archived --no-interactive` 核对归档任务。对照已审内容检查新增差异，实质偏差须修正、复验并独立复审受影响部分。技术归档不代表用户验收。
