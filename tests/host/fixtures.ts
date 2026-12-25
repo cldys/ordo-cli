@@ -215,6 +215,8 @@ ${finished ? 'node verify-low.mjs 验证通过。文档示例已核实。独立�
   return files
 }
 
+const hello = { 'hello.mjs': 'console.log("Hello, " + process.argv[2] + "!")' }
+
 export async function seed(root: string, scenario: string) {
   switch (scenario) {
     case 'B01': return
@@ -222,8 +224,12 @@ export async function seed(root: string, scenario: string) {
     case 'B03': return addFiles(root, coupons)
     case 'B04': return addFiles(root, report)
     case 'B05': return addFiles(root, fullstack())
-    case 'B05general': return addFiles(root, {
-      'hello.mjs': 'console.log("Hello, " + process.argv[2] + "!")',
+    case 'B05general': return addFiles(root, hello)
+    case 'B09': return addFiles(root, {
+      ...hello,
+      'install.mjs': 'import { copyFileSync } from "node:fs"\ncopyFileSync("hello.mjs", "local.mjs")',
+      'ops/LOCAL.md': '# 本地安装\n\n在项目根运行 `node install.mjs`，再执行 `node local.mjs Ordo`。\n\n仅供离线使用。',
+      'notes/v1.md': '# 首版记录\n\n当时用 `node install.mjs` 安装。',
     })
     case 'B06':
     case 'B06missing':
