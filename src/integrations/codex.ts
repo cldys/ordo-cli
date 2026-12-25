@@ -21,8 +21,10 @@ async function identical(dir: string, prefix: string, files: Map<string, Buffer>
   return await compare(dir, prefix) && !planned.size
 }
 
+type SkillNotice = string | { base: string, names: string[], identical: boolean }
+
 export async function userSkills(home: string, codexHome: string, files: Map<string, Buffer>) {
-  const warnings: string[] = []
+  const warnings: SkillNotice[] = []
   for (const base of new Set([join(home, '.agents/skills'), join(codexHome, 'skills')])) {
     const items = await readdir(base, { withFileTypes: true }).catch(err => {
       if (err.code !== 'ENOENT') warnings.push('无法检查用户技能 ' + base)
@@ -45,8 +47,8 @@ export async function userSkills(home: string, codexHome: string, files: Map<str
         if ((err as NodeJS.ErrnoException).code !== 'ENOENT') warnings.push('未能核实用户技能 ' + file)
       }
     }
-    if (same.length) warnings.push(base + ' 同名技能内容一致 ' + same.join('、'))
-    if (different.length) warnings.push(base + ' 同名技能内容不同 ' + different.join('、') + '，已保留用户版本')
+    if (same.length) warnings.push({ base, names: same, identical: true })
+    if (different.length) warnings.push({ base, names: different, identical: false })
   }
   return warnings
 }

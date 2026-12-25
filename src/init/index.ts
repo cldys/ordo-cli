@@ -26,6 +26,7 @@ export async function prepare(base: Inspection, type: ProjectType, operation: Op
   const result = await plan(base, type, files, tools.rootFound, operation)
   return {
     ...result,
+    environment: tools.environment,
     messages: tools.messages,
     warnings: tools.warnings,
     async execute(signal: AbortSignal, done: string[]) {

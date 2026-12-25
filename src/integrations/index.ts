@@ -54,10 +54,19 @@ export async function inspectTools(target: string, existingConfig: boolean, temp
     const rootFound = await checkRoot()
     const files = await check('OpenSpec', () => generate(ctx, openspec.program, existingConfig))
     if (!files) throw new Error(errors.join('\n'))
+    const skills = await userSkills(home, codexHome, new Map([...templates, ...files]))
+    const versions = ['Codex ' + codex, 'OpenSpec ' + openspec.release, 'Superpowers ' + powers.version]
+    const status = `${powers.resources} 项本地资源齐全，宿主启用待核实`
     return {
       files, rootFound, checkRoot,
-      messages: ['Codex ' + codex, 'OpenSpec ' + openspec.release, powers],
-      warnings: await userSkills(home, codexHome, new Map([...templates, ...files])),
+      environment: { versions, market: powers.market, status, skills },
+      messages: [versions[0], versions[1], `${versions[2]}（${powers.market}）所需 ${status}`],
+      warnings: skills.map(item => {
+        if (typeof item === 'string') return item
+        return item.identical
+          ? item.base + ' 同名技能内容一致 ' + item.names.join('、')
+          : item.base + ' 同名技能内容不同 ' + item.names.join('、') + '，已保留用户版本'
+      }),
       verifyRoot: async () => {
         if (!await checkRoot()) throw new Error('OpenSpec 未识别当前项目根 ' + root)
       }

@@ -112,5 +112,5 @@ export async function superpowers(codexHome: string, root: string) {
     catch (err) { missing.push(name + ' ' + String(err)) }
   }
   if (missing.length) throw new Error('请补齐 Superpowers 必需技能与附件\n' + missing.join('\n'))
-  return 'Superpowers ' + version + '（' + market + '）所需 5 项本地资源齐全，宿主启用待核实'
+  return { version, market, resources: required.length }
 }

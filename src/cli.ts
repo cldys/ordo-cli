@@ -1,5 +1,6 @@
-import { parseArgs } from 'node:util'
-import { confirm, select } from '@clack/prompts'
+import { homedir } from 'node:os'
+import { parseArgs, styleText } from 'node:util'
+import { confirm, intro, log, outro, select } from '@clack/prompts'
 import { types, recommend, type ProjectType } from './profiles.ts'
 import { inspect } from './init/inspect.ts'
 import { prepare } from './init/index.ts'
@@ -35,12 +36,50 @@ function parse([command, ...args]: string[]): Options {
   return { command, type: value }
 }
 
-function list(actions: Action[], command: Operation) {
+function* actionGroups(actions: Action[], command: Operation) {
   for (const [kind, label] of [['create', '创建'], ['update', '更新'], ['merge', '合并'], ['skip', '跳过']]) {
     if (kind === 'skip' && command === 'update') continue
     const paths = actions.filter(a => a.kind === kind).map(a => a.path)
-    if (paths.length) console.log(`${label} ${paths.length}  ${paths.join('、')}`)
+    if (paths.length) yield { label, paths }
   }
+}
+
+function list(actions: Action[], command: Operation) {
+  for (const { label, paths } of actionGroups(actions, command)) {
+    console.log(`${label} ${paths.length}  ${paths.join('、')}`)
+  }
+}
+
+function showEnvironment({ versions, market, status, skills }: Awaited<ReturnType<typeof prepare>>['environment']) {
+  const separator = process.stdout.columns < 80 ? '\n' : '  ·  '
+  log.step(styleText('bold', '本机环境'))
+  log.message(versions.join(separator), { spacing: 0 })
+  log.message(styleText('dim', `Superpowers 来源 ${market}${separator}${status}`), { spacing: 0 })
+  const home = homedir()
+  for (const item of skills) {
+    if (typeof item === 'string') {
+      log.warn(item, { output: process.stderr })
+      continue
+    }
+    const source = item.base.startsWith(home + '/') ? '~' + item.base.slice(home.length) : item.base
+    if (item.identical) {
+      log.message(styleText('dim', `${source} 下 ${item.names.length} 项同名技能内容一致`), { spacing: 0 })
+    } else {
+      log.warn(`${source} 下同名技能内容不同，已保留用户版本\n${item.names.join('\n')}`, { output: process.stderr })
+    }
+  }
+}
+
+function finishInit(actions: Action[], changes: Action[]) {
+  const title = changes.length ? '初始化完成' : '已就绪，未改动文件'
+  const counts = Array.from(actionGroups(actions, 'init'), ({ label, paths }) => `${label} ${paths.length} 项`)
+  log.success(styleText(['bold', 'green'], title) + '  ·  ' + counts.join('  ·  '))
+  if (changes.length) {
+    const locations = changes.map(({ path }) => changes.length === 1 ? path : path.replace(/\/.+$/, '/'))
+    log.message([...new Set(locations)].join('  ·  '), { spacing: 0 })
+  }
+  log.message(styleText('dim', '已核实 OpenSpec 根目录和受管文件'), { spacing: 0 })
+  outro(styleText('cyan', '下一步') + '  在项目根新开 Codex 会话。' + styleText('dim', '技能实际触发尚未验证。'))
 }
 
 export async function main(args: string[]): Promise<number> {
@@ -60,6 +99,7 @@ export async function main(args: string[]): Promise<number> {
     return 0
   }
   const tty = process.stdin.isTTY && process.stdout.isTTY
+  const interactiveInit = tty && command === 'init'
   const cancel = new AbortController()
   const interrupt = () => cancel.abort()
   const onData = (chunk: Buffer | string) => { if (chunk.includes('\x03')) interrupt() }
@@ -80,7 +120,8 @@ export async function main(args: string[]): Promise<number> {
   try {
     if (dryRun) console.log('预览  仅检查升级计划，不写入项目')
     const base = await inspect(process.cwd())
-    console.log('目标  ' + base.root)
+    if (interactiveInit) intro(styleText('bold', '目标') + '  ' + base.root)
+    else console.log('目标  ' + base.root)
     for (const folder of base.leftovers) console.error(`提示  保留旧暂存区 .ordo/${folder}，请单独核对`)
     if (base.savedType && requested && requested !== base.savedType) {
       throw new Error(`.ordo/config.json 已选 ${base.savedType}，无法切换为 ${requested}`)
@@ -97,15 +138,22 @@ export async function main(args: string[]): Promise<number> {
       const initialValue = await recommend(base.root)
       type = await ask<ProjectType>(() => select({
         message: '选择项目类型', initialValue,
-        options: types.map(value => ({ value, label: labels[value] + ' ' + value })),
+        options: types.map(value => ({ value, label: labels[value], hint: `指定类型 --type ${value}` })),
       }))
+    } else {
+      const selected = `类型  ${labels[type]} ${type}`
+      if (interactiveInit) log.step(selected)
+      else console.log(selected)
     }
-    console.log(`类型  ${labels[type]} ${type}`)
     const p = await prepare(base, type, command)
     cancel.signal.throwIfAborted()
-    for (const line of p.messages) console.log('本机  ' + line)
-    for (const line of p.warnings) console.error('提示  ' + line)
-    list(p.actions, command)
+    if (interactiveInit) {
+      showEnvironment(p.environment)
+    } else {
+      for (const line of p.messages) console.log('本机  ' + line)
+      for (const line of p.warnings) console.error('提示  ' + line)
+      list(p.actions, command)
+    }
     const changes = p.actions.filter(a => a.kind !== 'skip')
     if (dryRun) {
       console.log(changes.length ? `结果  待升级 ${changes.length} 项，未改动目标文件` : '结果  已是最新，未改动文件')
@@ -123,6 +171,10 @@ export async function main(args: string[]): Promise<number> {
     }
     pending = changes
     await p.execute(cancel.signal, done)
+    if (interactiveInit) {
+      finishInit(p.actions, changes)
+      return 0
+    }
     if (command === 'update') {
       console.log(pending.length ? '结果  升级完成，已核实受管文件' : '结果  已是最新，未改动文件')
     } else {
