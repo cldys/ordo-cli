@@ -42,7 +42,7 @@ test('A01 absolute path, local link and template changes in a disposable source 
   run(second, ['init','--type=frontend'], 0, link)
   assert.doesNotMatch(readFileSync(join(first,'.ordo/rules/common.md'),'utf8'), /TEST-LOCAL/)
   assert.match(readFileSync(join(second,'.ordo/rules/common.md'),'utf8'), /TEST-LOCAL/)
-  assert.deepEqual(readdirSync(join(second,'.ordo/rules')).sort(),['common.md','frontend.md'])
+  assert.deepEqual(readdirSync(join(second,'.ordo/rules')).sort(),['common.md','delivery.md','frontend.md','openspec.md'])
 })
 
 test('A01 the local bin directory exposes ordo without replacing any installed command', t => {

@@ -105,7 +105,7 @@ async function action(base: Inspection, path: string, bytes: Buffer, rootFound: 
   }
   if (path !== config && !before.bytes.equals(bytes)) {
     if (operation === 'update') return updateFile(path, before, bytes)
-    const source = path.includes('/openspec') || path.endsWith('.openspec-target') ? 'OpenSpec 生成内容' : 'Ordo 模板'
+    const source = path.startsWith('.agents/skills/openspec') || path.endsWith('.openspec-target') ? 'OpenSpec 生成内容' : 'Ordo 模板'
     throw new Error(`${path} 与${source}不一致，请核对原文件，未覆盖`)
   }
   return { path, kind: 'skip', bytes: before.bytes, before }

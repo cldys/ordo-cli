@@ -18,22 +18,13 @@
 <!-- ordo:init:v1:start -->
 ## Codex 协作约定
 
-开始任务先读 `.ordo/rules/common.md`，按实际影响加载专项规则。用户决定产品方向并按效果验收。Codex 负责分析、按需规划、设计、实现、验证修复、独立审查和本地交付。
+产品方向和最终业务验收由用户决定。按本次授权选择流程，专项规则按影响加载。
 
-### 按用户意图选择流程
+- 简单咨询直接查证。咨询、讨论、单独审查或诊断保持只读，给出依据、影响和建议，不自动修复或启动交付。
+- 开发、工程审查或故障诊断读 `.ordo/rules/common.md`。明确要求实现、修复或交付时，在授权范围内自主推进到本地提交。仅在重大设计分歧、业务方向决策、不可逆高风险操作或确实无法解决的阻塞处询问用户。继续不受阻的工作。
+- 跨会话核对已有授权和范围，只补问缺失的决定。提案、称赞、勾选或一句“继续”不能单独证明授权。保护用户修改，默认不推送。生产发布、不可逆数据操作与扩大访问权限需另行授权。
 
-- 只问现状或讨论时保持只读。简单问题直接回答，项目探索使用 `.agents/skills/openspec-explore/SKILL.md`。
-- 只要求正式方案时，查重并使用 `.agents/skills/openspec-propose/SKILL.md`。提出推荐、影响及验收场景后停在规划阶段。称赞方案不算授权实施。
-- 已授权的常规提案修订，按 OpenSpec CLI 的状态和指引核对关联工件，仅更新方案。用户明确选用 `.agents/skills/openspec-update-change/SKILL.md` 时按该交互流程逐项确认。
-- 明确要求开发、修复或交付时，在授权范围内自主推进到本地提交。常规技术选型、实现步骤、任务分工和代码审查由 Codex 决定。仅在重大设计分歧、影响业务方向的决策、不可逆高风险操作或确实无法自行解决的阻塞处询问用户。
-- 实施前自主判断行为契约是否变化并简述理由。恢复既有行为或契约不变的维护直接开发和验证。契约变化时优先更新已有规格，独立新能力才新建规格，按复杂度规划。独立审查复核判断。
-- 涉及 OpenSpec 时先读项目版 `.agents/skills/openspec/SKILL.md`。已授权实施已有变更时参考 `.agents/skills/openspec-apply-change/SKILL.md` 的状态和任务规则，按证据恢复。若宿主选中用户级同名技能，报告实际来源并核对项目版。
-- 验证和独立审查通过后，仅对已完成的正式变更同步规格并归档。参考 `.agents/skills/openspec-archive-change/SKILL.md` 和 `.agents/skills/openspec-sync-specs/SKILL.md`，只同步一次。技术归档不代表用户验收。
-- 按可独立理解、验证和回退的结果自动本地提交。先核对项目格式和检查脚本，遵循 Conventional Commits，保护用户已有修改，默认不推送。大型需求需要提前评审时，可按通用规则单独提交提案。
+涉及 OpenSpec 时先读项目版 `.agents/skills/openspec/SKILL.md`。项目探索用 `.agents/skills/openspec-explore/SKILL.md`。正式方案及修订、变更实施与恢复、同步或归档读 `.ordo/rules/openspec.md`。只要求正式方案或修订时停在规划阶段。
 
-### 工程与交付
-
-使用机器级 Superpowers。故障先用 `superpowers:systematic-debugging` 查根因，行为变化用 `superpowers:test-driven-development` 做回归。主 Agent 使用 `superpowers:requesting-code-review` 发起新上下文只读审查，用 `superpowers:receiving-code-review` 核实并处理意见。审查者不再派发。
-
-开发交付前用 `superpowers:verification-before-completion` 实测当前版本。交付或用户索要验收报告时读取 `.agents/skills/ordo-acceptance-report/SKILL.md`。日常在对话中简述结果，复杂任务或明确要求完整报告时逐项说明。仅索要报告时只核实已有证据。跳过重复的 `brainstorming`、`writing-plans`、`executing-plans` 和 `finishing-a-development-branch` 默认流程。
+开发交付、独立审查委派或授权提交时读 `.ordo/rules/delivery.md`。交付反馈或验收报告用 `.agents/skills/ordo-acceptance-report/SKILL.md`。仅索要报告时只核实已有证据。
 <!-- ordo:init:v1:end -->

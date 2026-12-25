@@ -12,10 +12,10 @@ import { parse } from 'yaml'
 const entry = resolve('bin/ordo.mjs')
 const config = '.ordo/config.json'
 const rules = {
-  general: ['common'],
-  frontend: ['common', 'frontend'],
-  backend: ['common', 'backend'],
-  fullstack: ['common', 'frontend', 'backend', 'fullstack'],
+  general: ['common', 'openspec', 'delivery'],
+  frontend: ['common', 'openspec', 'delivery', 'frontend'],
+  backend: ['common', 'openspec', 'delivery', 'backend'],
+  fullstack: ['common', 'openspec', 'delivery', 'frontend', 'backend', 'fullstack'],
 }
 const skills = [
   'openspec', 'openspec-explore', 'openspec-propose', 'openspec-update-change',
@@ -87,9 +87,10 @@ for (const [type, names] of Object.entries(rules)) {
     const block = read(root, 'AGENTS.md')
     assert.equal(block.match(/ordo:init:v1:start/g)?.length, 1)
     assert.equal(block.match(/ordo:init:v1:end/g)?.length, 1)
+    const directions = block + '\n' + read(root, '.ordo/rules/openspec.md')
     for (const name of skills) {
       const path = `.agents/skills/${name}/SKILL.md`
-      assert.ok(block.includes(path), path)
+      assert.ok(directions.includes(path), path)
       const frontmatter = read(root, path).split(/^---\r?$/m)[1]
       assert.equal(parse(frontmatter).name, name)
     }
@@ -148,7 +149,7 @@ test('A14 · two standalone repositories select independent types', t => {
     const before = snapshot(join(root, '.git'))
     init(root, ['--type', type])
     assert.deepEqual(snapshot(join(root, '.git')), before)
-    assert.deepEqual(readdirSync(join(root, '.ordo/rules')).sort(), ['common.md', type + '.md'].sort())
+    assert.deepEqual(readdirSync(join(root, '.ordo/rules')).sort(), ['common.md', 'delivery.md', 'openspec.md', type + '.md'].sort())
   }
   assert.deepEqual(readdirSync(base).sort(), ['backend', 'frontend'])
 })
@@ -409,3 +410,29 @@ exec "${openspec}" "$@"
     else assert.ok(result.includes(bin), result)
   })
 }
+
+test('phase rules upgrade together, preserving custom files and diagnosing a conflicting rule', t => {
+  const root = temp(t)
+  init(root, ['--type', 'general'])
+  const phase = '.ordo/rules/openspec.md'
+  const other = '.ordo/rules/delivery.md'
+  const custom = '团队自己的规则\n'
+  writeFileSync(join(root, phase), custom)
+  rmSync(join(root, other), { force: true })
+  const before = snapshot(root)
+  assert.match(init(root, [], 3), /openspec\.md.*Ordo 模板/)
+  for (const args of [['update', '--dry-run'], ['update']]) {
+    assert.ok(run(root, args, 3).includes(phase))
+    assert.deepEqual(snapshot(root), before)
+  }
+  rmSync(join(root, phase))
+  const missing = snapshot(root)
+  const preview = run(root, ['update', '--dry-run'])
+  for (const path of [phase, other]) assert.ok(preview.includes(path), path)
+  assert.deepEqual(snapshot(root), missing)
+  run(root, ['update'])
+  for (const path of [phase, other]) assert.equal(read(root, path), read('templates', path.replace(/^\.ordo\//, '')))
+  const after = snapshot(root)
+  run(root, ['update'])
+  assert.deepEqual(snapshot(root), after)
+})

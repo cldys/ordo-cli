@@ -63,10 +63,10 @@ test('A05 · recommendations ignore linked manifests and linked path components'
 })
 
 const expectedRules = {
-  general: ['common'],
-  frontend: ['common', 'frontend'],
-  backend: ['common', 'backend'],
-  fullstack: ['common', 'frontend', 'backend', 'fullstack'],
+  general: ['common', 'openspec', 'delivery'],
+  frontend: ['common', 'openspec', 'delivery', 'frontend'],
+  backend: ['common', 'openspec', 'delivery', 'backend'],
+  fullstack: ['common', 'openspec', 'delivery', 'frontend', 'backend', 'fullstack'],
 }
 
 for (const type of types) {
@@ -79,7 +79,8 @@ for (const type of types) {
     const body = instructions.split('\n').slice(1, -2).join('\n')
     if (type === 'general') assert.equal(body, common[1])
     else assert.ok(body.startsWith(common[1] + '\n\n'))
-    for (const path of ['.ordo/rules/common.md', '.agents/skills/ordo-acceptance-report/SKILL.md']) {
+    for (const path of ['.ordo/rules/common.md', '.ordo/rules/openspec.md', '.ordo/rules/delivery.md',
+      '.agents/skills/ordo-acceptance-report/SKILL.md']) {
       assert.ok(generated.get(path)!.equals(await readFile(path)), path)
     }
     for (const content of generated.values()) assert.doesNotMatch(content.toString(), /Ordo CLI 维护说明|npm run typecheck/)
@@ -106,7 +107,7 @@ for (const type of types) {
 test('B07–B12 · distinguish planning, implementation, archive, commit and user acceptance', async () => {
   const files = await render('general')
   const root = files.get('AGENTS.md')!.toString()
-  const rules = files.get('.ordo/rules/common.md')!.toString()
+  const rules = [root, ...expectedRules.general.map(name => files.get(`.ordo/rules/${name}.md`)?.toString())].join('\n')
   const report = files.get('.agents/skills/ordo-acceptance-report/SKILL.md')!.toString()
   assert.match(root, /只要求正式方案.*停在规划阶段/)
   assert.match(root, /授权范围内自主推进.*重大设计分歧.*业务方向.*不可逆高风险.*阻塞/)
@@ -190,6 +191,8 @@ test('A06 · rejects dangling references and links in source templates', async t
       error.message.includes(agent) && error.message.includes(ref))
   }
   await put(module.source, agent, 'Read .ordo/rules/common.md')
+  await put(module.source, 'rules/common.md', 'Use .agents/skills/openspec-missing/SKILL.md')
+  await assert.rejects(renderModules([module]), /rules\/common\.md.*openspec-missing/)
   const rule = join(module.source, 'rules/common.md')
   await rm(rule)
   await symlink(join(module.source, agent), rule)
@@ -200,13 +203,14 @@ test('A06 · rejects dangling references and links in source templates', async t
 test('B01–B06 · root routes to project skills, engineering practices and relevant rules', async () => {
   const files = await render('fullstack')
   const root = files.get('AGENTS.md')!.toString()
+  const directions = [root, ...expectedRules.general.map(name => files.get(`.ordo/rules/${name}.md`)?.toString())].join('\n')
   for (const name of ['openspec', 'openspec-explore', 'openspec-propose', 'openspec-update-change',
     'openspec-apply-change', 'openspec-archive-change', 'openspec-sync-specs']) {
-    assert.ok(root.includes(`.agents/skills/${name}/SKILL.md`))
+    assert.ok(directions.includes(`.agents/skills/${name}/SKILL.md`))
   }
   for (const name of ['systematic-debugging', 'test-driven-development', 'requesting-code-review',
     'receiving-code-review', 'verification-before-completion']) {
-    assert.ok(root.includes(`superpowers:${name}`))
+    assert.ok(directions.includes(`superpowers:${name}`))
   }
   const report = files.get('.agents/skills/ordo-acceptance-report/SKILL.md')!.toString()
   for (const label of ['通过', '失败', '未验证', '独立审查', '实际观察', '复验']) assert.ok(report.includes(label))

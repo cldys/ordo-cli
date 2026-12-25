@@ -11,15 +11,19 @@ export interface TemplateModule {
 }
 
 const source = join(import.meta.dirname, '..', 'templates')
-const common = { name: 'common', source, skills: ['ordo-acceptance-report'] }
+const shared = [
+  { name: 'common', source },
+  { name: 'openspec', source },
+  { name: 'delivery', source, skills: ['ordo-acceptance-report'] },
+]
 const frontend = { name: 'frontend', source }
 const backend = { name: 'backend', source }
 
 export const profiles: Record<ProjectType, readonly TemplateModule[]> = {
-  general: [common],
-  frontend: [common, frontend],
-  backend: [common, backend],
-  fullstack: [common, frontend, backend, { name: 'fullstack', source }],
+  general: shared,
+  frontend: [...shared, frontend],
+  backend: [...shared, backend],
+  fullstack: [...shared, frontend, backend, { name: 'fullstack', source }],
 }
 
 const manifests = ['', 'frontend', 'backend', 'web', 'server', 'apps/web', 'apps/api']

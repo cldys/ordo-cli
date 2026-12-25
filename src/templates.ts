@@ -84,7 +84,12 @@ export async function renderModules(modules: readonly TemplateModule[]): Promise
       for (const [file, bytes] of await readSkill(directory, skill)) files.set(join(skillRoot, file), bytes)
     }
   }
-  for (const { path, text } of snippets.values()) {
+  // Skills can be reached through a phase rule as well as directly from AGENTS.md.
+  const directions = [...snippets.values()]
+  for (const [target, bytes] of files) {
+    if (target.startsWith('.ordo/rules/')) directions.push({ path: sources.get(target)!, text: bytes.toString() })
+  }
+  for (const { path, text } of directions) {
     for (const [ref] of text.matchAll(/\.ordo\/rules\/[\w-]+\.md|\.agents\/skills\/[\w-]+\/SKILL\.md/g)) {
       // OpenSpec is generated and validated separately.
       if (core.some(name => ref === `.agents/skills/${name}/SKILL.md`)) continue
