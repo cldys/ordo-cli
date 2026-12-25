@@ -9,20 +9,27 @@ import { PlanConflict, type Action, type Operation } from './init/plan.ts'
 
 const usage = `用法  ordo init [--type general|frontend|backend|fullstack]
       ordo update [--dry-run]
+      ordo check [--help]
       ordo init --help
       ordo update --help`
 const labels = { general: '通用', frontend: '前端', backend: '后端', fullstack: '全栈' }
 
 interface Options {
-  command: Operation
+  command: Operation | 'check'
   type?: ProjectType
   help?: boolean
   dryRun?: boolean
 }
 
 function parse([command, ...args]: string[]): Options {
-  if (command !== 'init' && command !== 'update') throw new Error('请选择 ordo init 或 ordo update')
+  if (command !== 'init' && command !== 'update' && command !== 'check') {
+    throw new Error('请选择 ordo init、ordo update 或 ordo check')
+  }
   if (args.length === 1 && args[0] === '--help') return { command, help: true }
+  if (command === 'check') {
+    if (args.length) throw new Error('ordo check 仅支持 --help')
+    return { command }
+  }
   if (command === 'update') {
     if (!args.length) return { command }
     if (args.length === 1 && args[0] === '--dry-run') return { command, dryRun: true }
@@ -93,11 +100,14 @@ export async function main(args: string[]): Promise<number> {
   const { command, type: requested, dryRun } = options
   if (options.help) {
     console.log(usage)
-    console.log(command === 'update'
-      ? '按已初始化的项目类型升级研发规范。--dry-run 仅预览变更和冲突，不写项目。'
-      : '在当前目录初始化 Codex 研发规则。首次非交互调用需指定 --type，已有正文仅经确认后追加。')
+    console.log({
+      init: '在当前目录初始化 Codex 研发规则。首次非交互调用需指定 --type，已有正文仅经确认后追加。',
+      update: '按已初始化的项目类型升级研发规范。--dry-run 仅预览变更和冲突，不写项目。',
+      check: '只读检查本机工具、项目规则和技能、规格与归档任务。发现差异或无法核实时返回 3。',
+    }[command])
     return 0
   }
+  const operation = command === 'check' ? 'update' : command
   const tty = process.stdin.isTTY && process.stdout.isTTY
   const interactiveInit = tty && command === 'init'
   const cancel = new AbortController()
@@ -127,7 +137,7 @@ export async function main(args: string[]): Promise<number> {
       throw new Error(`.ordo/config.json 已选 ${base.savedType}，无法切换为 ${requested}`)
     }
     let type = requested ?? base.savedType
-    if (command === 'update' && (!type || !base.existing)) {
+    if (operation === 'update' && (!type || !base.existing)) {
       throw new Error('当前项目尚未完成初始化，请先运行 ordo init')
     }
     if (!type) {
@@ -145,16 +155,31 @@ export async function main(args: string[]): Promise<number> {
       if (interactiveInit) log.step(selected)
       else console.log(selected)
     }
-    const p = await prepare(base, type, command)
+    const p = await prepare(base, type, operation)
     cancel.signal.throwIfAborted()
     if (interactiveInit) {
       showEnvironment(p.environment)
     } else {
       for (const line of p.messages) console.log('本机  ' + line)
       for (const line of p.warnings) console.error('提示  ' + line)
-      list(p.actions, command)
+      if (command !== 'check') list(p.actions, operation)
     }
     const changes = p.actions.filter(a => a.kind !== 'skip')
+    if (command === 'check') {
+      const { messages, problems } = await p.check()
+      cancel.signal.throwIfAborted()
+      for (const line of messages) console.log('校验  ' + line)
+      if (changes.length) {
+        console.error('待升级  ' + changes.map(a => a.path).join('、') + '，请先运行 ordo update --dry-run')
+      }
+      for (const problem of problems) console.error('问题  ' + problem)
+      if (changes.length || problems.length) {
+        console.error('结果  检查未通过，未改动项目')
+        return 3
+      }
+      console.log('结果  检查通过，未改动项目')
+      return 0
+    }
     if (dryRun) {
       console.log(changes.length ? `结果  待升级 ${changes.length} 项，未改动目标文件` : '结果  已是最新，未改动文件')
       return 0
@@ -190,7 +215,7 @@ export async function main(args: string[]): Promise<number> {
       console.error('未核实  ' + (pending.filter(a => !done.includes(a.path)).map(a => a.path).join('、') || '项目文件与 OpenSpec 根'))
       console.error(`请核对现场并重新运行 ordo ${command}，保留已有内容。`)
     } else {
-      if (error instanceof PlanConflict) list(error.actions, command)
+      if (error instanceof PlanConflict && command !== 'check') list(error.actions, operation)
       console.error((aborted ? '已中断' : '停止  ' + message(error)) + '\n未改动目标文件。')
     }
     return aborted ? 130 : pending ? 1 : 3

@@ -8,6 +8,12 @@ export async function render(type: ProjectType): Promise<Map<string, Buffer>> {
   return renderModules(profiles[type])
 }
 
+// Ignore paths rooted in a home directory or another project.
+export function projectReferences(text: string) {
+  const paths = /(?<![\w./~-])(?:\.\/)?(\.ordo\/rules\/[\p{L}\w./-]+\.md|\.agents\/skills\/[\p{L}\w./-]+\/SKILL\.md)(?![\w/-]|\.[\p{L}\w/-])/gu
+  return new Set(Array.from(text.matchAll(paths), match => match[1]))
+}
+
 async function readTemplate(path: string) {
   if (!(await lstat(dirname(path))).isDirectory() || !(await lstat(path)).isFile()) {
     throw new Error(`模板路径包含链接或特殊文件 ${path}`)
@@ -90,7 +96,7 @@ export async function renderModules(modules: readonly TemplateModule[]): Promise
     if (target.startsWith('.ordo/rules/')) directions.push({ path: sources.get(target)!, text: bytes.toString() })
   }
   for (const { path, text } of directions) {
-    for (const [ref] of text.matchAll(/\.ordo\/rules\/[\w-]+\.md|\.agents\/skills\/[\w-]+\/SKILL\.md/g)) {
+    for (const ref of projectReferences(text)) {
       // OpenSpec is generated and validated separately.
       if (core.some(name => ref === `.agents/skills/${name}/SKILL.md`)) continue
       if (!files.has(ref)) throw new Error(`${path} 缺少引用 ${ref}`)

@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { recommend, types } from '../src/profiles.ts'
-import { render, renderModules } from '../src/templates.ts'
+import { projectReferences, render, renderModules } from '../src/templates.ts'
+
+test('project references accept sentence punctuation and exclude backups and external paths', () => {
+  const rule = '.ordo/rules/local.md'
+  const skill = '.agents/skills/custom/SKILL.md'
+  assert.deepEqual(projectReferences('Read ' + rule + '. Read ' + skill + '.'), new Set([rule, skill]))
+  assert.deepEqual(projectReferences(rule + '.bak ~/.agents/skills/user/SKILL.md sub/' + skill), new Set())
+})
 
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'ordo-profile-'))

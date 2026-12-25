@@ -2,10 +2,10 @@ import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ProjectType } from '../profiles.ts'
 import { inspectTools } from '../integrations/index.ts'
-import { render } from '../templates.ts'
+import { projectReferences, render } from '../templates.ts'
 import { apply } from './apply.ts'
 import { plan, type Operation } from './plan.ts'
-import { directory } from './paths.ts'
+import { directory, message, original, utf8 } from './paths.ts'
 import type { Inspection } from './inspect.ts'
 
 async function checkWorkspace(base: Inspection, found: boolean) {
@@ -29,6 +29,22 @@ export async function prepare(base: Inspection, type: ProjectType, operation: Op
     environment: tools.environment,
     messages: tools.messages,
     warnings: tools.warnings,
+    async check() {
+      const report = await tools.validate()
+      const present = new Set(result.actions.filter(a => a.before).map(a => a.path))
+      // Project extensions can introduce references not present in the managed templates.
+      for (const { path, before } of result.actions) {
+        if (!before || (path !== 'AGENTS.md' && !path.startsWith('.ordo/rules/'))) continue
+        for (const ref of projectReferences(utf8(before.bytes, path))) {
+          if (present.has(ref)) continue
+          try {
+            const file = await original(base, ref)
+            if (!file || !utf8(file.bytes, ref).trim()) report.problems.push(path + ' 引用缺失或为空 ' + ref)
+          } catch (error) { report.problems.push(path + ' 引用异常 ' + message(error)) }
+        }
+      }
+      return report
+    },
     async execute(signal: AbortSignal, done: string[]) {
       await apply(result, signal, done, {
         async beforeWrite() {

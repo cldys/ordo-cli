@@ -5,6 +5,7 @@ import { executable, trustedPath, version, within } from './commands.ts'
 import { userSkills } from './codex.ts'
 import { checkOptions, generate, queryRoot } from './openspec.ts'
 import { superpowers } from './superpowers.ts'
+import { validateWorkflow } from './validation.ts'
 
 export async function inspectTools(target: string, existingConfig: boolean, templates = new Map<string, Buffer>()) {
   const root = await realpath(target)
@@ -59,6 +60,7 @@ export async function inspectTools(target: string, existingConfig: boolean, temp
     const status = `${powers.resources} 项本地资源齐全，宿主启用待核实`
     return {
       files, rootFound, checkRoot,
+      validate: () => validateWorkflow(query, openspec.program),
       environment: { versions, market: powers.market, status, skills },
       messages: [versions[0], versions[1], `${versions[2]}（${powers.market}）所需 ${status}`],
       warnings: skills.map(item => {

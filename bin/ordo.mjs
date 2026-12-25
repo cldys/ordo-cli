@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 const [major, minor] = process.versions.node.split('.').map(Number)
-const command = process.argv[2] === 'update' ? 'ordo update' : 'ordo init'
+const command = 'ordo ' + (['update', 'check'].includes(process.argv[2]) ? process.argv[2] : 'init')
 if (major !== 24 || minor < 12) {
   console.error(command + ' 需要 Node.js 24.12 以上的 24.x，当前为 ' + process.version)
   process.exitCode = 3

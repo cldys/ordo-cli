@@ -1,6 +1,6 @@
 # ordo-cli
 
-在 macOS 的项目根运行 `ordo init`，为 Codex 配置研发规则、项目级 OpenSpec 和验收报告技能。已接入的项目用 `ordo update` 升级规范。
+在 macOS 的项目根运行 `ordo init`，为 Codex 配置研发规则、项目级 OpenSpec 和验收报告技能。已接入的项目用 `ordo check` 检查现状，用 `ordo update` 升级规范。
 
 ## 在本机使用
 
@@ -21,6 +21,14 @@ ordo init
 | `ordo init --type fullstack` | 增加前端、后端、跨端联调规则 |
 
 **在独立的项目根运行。** 单仓全栈只在仓库根执行一次。多个独立仓库分别初始化。类型记在 `.ordo/config.json`。重复运行会核对文件并补缺，已有文件有差异会停止。原有 `AGENTS.md` 或 OpenSpec 配置需要追加时，只询问一次，默认拒绝。写入时请暂停其他编辑。
+
+## 只读检查
+
+在已初始化的项目根运行 `ordo check`。命令复用升级预检，在项目外的临时目录生成本机版本的候选文件，结束时清理。项目、Git 和用户配置保持原样。
+
+- 核对保存的项目类型、本机工具和工作流选项、受管文件，以及入口和规则中引用的项目规则与技能。同名用户技能的差异只作提示。
+- 预检通过后，分别严格校验主规格与活动变更、检查历史归档任务。输出各组数量，0 项表示该组为空。OpenSpec 仅在 INFO 级别提示的归档冲突也会列出。检查通过不代表业务验证或技能实际触发。
+- 返回 `0` 表示检查通过。发现待升级文件、冲突、无效引用、校验失败或无法确认结果时返回 `3`。先核对提示，需要升级时运行 `ordo update --dry-run` 查看计划。预览在有可升级文件且没有冲突时仍返回 `0`。
 
 ## 升级已有项目
 
@@ -70,13 +78,13 @@ ordo update
 
 - 需要 Node.js 24.12 以上的 24.x、可执行的 Codex CLI、支持 Codex 项目作用域的 OpenSpec CLI，以及机器上的 Superpowers 插件和设计指定的五项技能。缺失时命令会报告原因。
 - 仅工具自身需要 npm 依赖。新克隆或依赖目录缺失时，在 `ordo-cli` 源码目录运行 `npm ci`。初始化和升级直接读取 `templates/`。
-- 两个命令都不调用模型，不安装外部工具，不修改 Git、用户技能或全局入口。初始化异常中断后先核对提示，再以原类型重跑。
-- 退出码 `0` 表示帮助或核验成功，`2` 表示参数错误，`3` 表示前置条件未满足、冲突或取消，`1` 表示执行或回读失败，`130` 表示中断。
+- 所有命令都不调用模型，不安装外部工具，不修改 Git、用户技能或全局入口。初始化异常中断后先核对提示，再以原类型重跑。
+- 退出码 `0` 表示帮助或核验成功，`2` 表示参数错误，`3` 表示前置条件未满足、检查未通过、冲突或取消，`1` 表示执行或回读失败，`130` 表示中断。
 
 ## 验证
 
 在源码目录运行 `npm run typecheck` 和 `npm test`。自动化测试依赖上述本机工具、Git 和 `/usr/bin/python3`，后者用于驱动真实终端。测试在独立临时项目中运行，不启动模型。真实会话按[宿主输入](tests/host/prompts.md)单独复验。
 
-现行约定见 [本仓库研发流程](openspec/specs/repository-workflow/spec.md)、[初始化行为](openspec/specs/project-init/spec.md)、[规范升级](openspec/specs/project-update/spec.md) 和 [生成项目的研发流程](openspec/specs/generated-workflow/spec.md)。
+现行约定见 [本仓库研发流程](openspec/specs/repository-workflow/spec.md)、[初始化行为](openspec/specs/project-init/spec.md)、[规范升级](openspec/specs/project-update/spec.md)、[只读检查](openspec/specs/project-check/spec.md) 和 [生成项目的研发流程](openspec/specs/generated-workflow/spec.md)。
 
 首版资料保留设计时的确认与归档流程，后续变化以现行规格为准。[首版设计](docs/init-design.md) · [决策](docs/init-decisions.md) · [验收标准](docs/init-acceptance.md) · [首版验收记录](docs/init-results.md)

@@ -280,3 +280,17 @@ test('A10 项目版始终生成，对用户级同名技能区分相同和不同'
   assert.deepEqual(diff.files, clean.files)
   assert.deepEqual(await readdir(root), [])
 })
+
+test('check reports a different personal skill without updating it or failing the project', async t => {
+  const { home, root } = await sample(t)
+  const userFile = join(home, '.agents/skills/openspec/SKILL.md')
+  const custom = '---\nname: openspec\ndescription: custom\n---\nLocal version\n'
+  await put(userFile, custom)
+  const opts = { cwd: root, encoding: 'utf8' as const, timeout: 30000 }
+  const init = spawnSync(entry, ['init', '--type=general'], opts)
+  assert.equal(init.status, 0, init.stderr)
+  const checked = spawnSync(entry, ['check'], opts)
+  assert.equal(checked.status, 0, checked.stderr)
+  assert.match(checked.stderr, /同名技能内容不同.*openspec/)
+  assert.equal(await readFile(userFile, 'utf8'), custom)
+})

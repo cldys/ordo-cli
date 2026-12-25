@@ -436,3 +436,110 @@ test('phase rules upgrade together, preserving custom files and diagnosing a con
   run(root, ['update'])
   assert.deepEqual(snapshot(root), after)
 })
+
+test('check only accepts standalone help, never bootstraps a project or takes a path', t => {
+  const root = temp(t)
+  const before = snapshot(root)
+  assert.match(run(root, [entry, 'check', '--help'], 0, process.execPath, '/usr/bin:/bin'), /只读.*规格/)
+  for (const args of [['--type', 'general'], ['--dry-run'], ['--help', '.'], ['.']]) run(root, ['check', ...args], 2)
+  assert.match(run(root, ['check'], 3), /ordo init/)
+  assert.deepEqual(snapshot(root), before)
+})
+
+test('check verifies live project references, allowed customizations and drift without writes', t => {
+  const root = temp(t)
+  git(root, 'init', '--quiet', '--template=', '--initial-branch=main')
+  init(root, ['--type=fullstack'])
+  git(root, 'add', 'AGENTS.md')
+  const local = '.ordo/rules/本地.md'
+  const common = '.ordo/rules/common.md'
+  appendFileSync(join(root, 'AGENTS.md'), '团队使用 ~/.agents/skills/personal/SKILL.md\n')
+  appendFileSync(join(root, common), '\n[约定](./' + local + ')\n')
+  writeFileSync(join(root, local), 'local\n')
+  const clean = snapshot(root)
+  const result = run(root, ['check'])
+  assert.match(result, /fullstack/)
+  assert.match(result, /规格与活动变更 0 项/)
+  assert.match(result, /归档任务 0 项/)
+  assert.match(result, /检查通过/)
+  assert.deepEqual(snapshot(root), clean)
+
+  writeFileSync(join(root, local), ' \n')
+  const broken = snapshot(root)
+  const reference = run(root, ['check'], 3)
+  assert.ok(reference.includes(local) && reference.includes(common), reference)
+  assert.deepEqual(snapshot(root), broken)
+
+  const missing = '.ordo/rules/delivery.md'
+  rmSync(join(root, missing))
+  const incomplete = snapshot(root)
+  assert.ok(run(root, ['update', '--dry-run']).includes(missing))
+  const failure = run(root, ['check'], 3)
+  assert.ok(failure.includes(missing) && failure.includes('ordo update --dry-run'), failure)
+  assert.match(failure, /AGENTS\.md.*引用.*delivery\.md/)
+  assert.deepEqual(snapshot(root), incomplete)
+  writeFileSync(join(root, missing), 'custom\n')
+  const conflict = snapshot(root)
+  assert.match(run(root, ['check'], 3), /冲突.*delivery\.md/)
+  assert.deepEqual(snapshot(root), conflict)
+})
+
+test('check catches archive conflicts even when a strict OpenSpec validation exits successfully', t => {
+  const root = temp(t)
+  init(root, ['--type=general'])
+  const spec = 'openspec/specs/feature/spec.md'
+  const delta = 'openspec/changes/conflict/specs/feature/spec.md'
+  const tasks = 'openspec/changes/archive/2020-01-01-pending/tasks.md'
+  for (const path of [spec, delta, tasks]) mkdirSync(dirname(join(root, path)), { recursive: true })
+  const requirement = '### Requirement: Visible value\nThe system SHALL display a value.\n\n' +
+    '#### Scenario: Read\n- **WHEN** requested\n- **THEN** show the value\n'
+  writeFileSync(join(root, spec), '# Feature\n\n## Purpose\n\n' +
+    'Describe the expected value when a caller requests this feature.\n\n## Requirements\n\n' + requirement)
+  writeFileSync(join(root, delta), '## ADDED Requirements\n\n' + requirement.replace('a value', 'a different value'))
+  writeFileSync(join(root, tasks), '- [x] checked\n')
+  const before = snapshot(root)
+  const info = run(root, ['check'], 3)
+  assert.match(info, /conflict.*Archive would refuse this delta/)
+  assert.match(info, /归档任务 1 项/)
+  assert.deepEqual(snapshot(root), before)
+  writeFileSync(join(root, delta), 'No requirements yet.\n')
+  writeFileSync(join(root, tasks), '- [ ] incomplete\n')
+  const failed = snapshot(root)
+  const invalid = run(root, ['check'], 3)
+  assert.match(invalid, /conflict.*delta/i)
+  assert.match(invalid, /2020-01-01-pending.*incomplete/i)
+  assert.deepEqual(snapshot(root), failed)
+})
+
+test('check reports missing workflow flags and rejects unverifiable validation output', t => {
+  const root = temp(t)
+  const bin = temp(t)
+  init(root, ['--type', 'general'])
+  const openspec = execFileSync('/usr/bin/which', ['openspec'], { encoding: 'utf8' }).trim()
+  const before = snapshot(root)
+  const report = {
+    root: { path: root, source: 'nearest' },
+    items: [{ type: 'spec', id: 'feature', valid: true, issues: [] }],
+    summary: { totals: { items: 1, passed: 1, failed: 0 } },
+  }
+  for (const [condition, output, expected] of [
+    ['validate --all', JSON.stringify({
+      ...report,
+      items: [{ ...report.items[0], valid: false, issues: [{ level: 'ERROR', message: 'missing scenario' }] }],
+      summary: { totals: { items: 1, passed: 0, failed: 1 } },
+    }), /feature.*missing scenario/],
+    ['archive --help', '--yes', /--skip-specs/],
+    ['validate --all', 'not JSON', /validate --all/],
+    ['validate --archived', '{"items":[]}', /validate --archived/],
+    ['validate --archived', JSON.stringify(report), /validate --archived/],
+    ['validate --all', JSON.stringify({ ...report, status: [{ severity: 'error' }] }), /validate --all/],
+    ['validate --all', JSON.stringify({ ...report, items: [
+      { ...report.items[0], issues: [{ level: 'UNKNOWN', message: 'unexpected issue' }] },
+    ] }), /validate --all/],
+  ] as const) {
+    const body = '#!/bin/sh\nif [ "$1 $2" = "' + condition + '" ]; then echo \'' + output + '\'; exit 0; fi\n'
+    writeFileSync(join(bin, 'openspec'), body + 'exec "' + openspec + '" "$@"\n', { mode: 0o755 })
+    assert.match(run(root, ['check'], 3, entry, bin + ':' + process.env.PATH), expected)
+    assert.deepEqual(snapshot(root), before)
+  }
+})
