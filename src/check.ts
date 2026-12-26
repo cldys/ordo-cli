@@ -5,7 +5,7 @@ import { checkSkills } from './init/skills.ts'
 import { managedBlock, updateFile } from './init/update.ts'
 import { checkTools, compareSkills } from './integrations/index.ts'
 import { marker, projectSkillFiles } from './integrations/openspec.ts'
-import { skillIssue } from './integrations/skills.ts'
+import { skillIssue, skillRoots } from './integrations/skills.ts'
 import { projectReferences, render } from './templates.ts'
 
 async function checkReferences(base: Inspection, installed: Map<string, Buffer>, required: Set<string>,
@@ -32,27 +32,30 @@ async function compareInstalledSkills(base: Inspection, installed: Map<string, B
     problems.add('无法核实 .agents/skills 目录，' + message(error))
     return new Set<string>()
   })
+  const roots = skillRoots(required)
   const skipped = new Set<string>()
-  for (const path of required) {
-    if (!path.startsWith('.agents/skills/') || path === marker) continue
-    const name = path.split('/')[2]
-    if (!comparable.has(name) || !installed.has(path)) skipped.add(name)
-    if (!path.endsWith('/SKILL.md') || !installed.has(path)) continue
+  for (const [name, root] of roots) {
+    const path = root + '/SKILL.md'
+    if (!comparable.has(name) || [...required].some(p => p.startsWith(root + '/') && !installed.has(p))) {
+      skipped.add(name)
+    }
+    if (!installed.has(path)) continue
     const issue = skillIssue(path, installed)
     if (!issue) continue
     problems.add(issue.message)
     skipped.add(name)
-    // A misnamed managed skill can also shadow another installed skill.
     if (!issue.declared) continue
     const declared = folded(issue.declared)
-    const other = '.agents/skills/' + declared + '/SKILL.md'
-    if (declared !== name && required.has(other)) {
+    if (declared !== name && roots.has(declared)) {
       skipped.add(declared)
-      problems.add(path + ' 声明了 ' + other + ' 的技能名')
+      problems.add(path + ' 声明了 ' + roots.get(declared) + '/SKILL.md 的技能名')
     }
   }
-  const skills = new Map([...installed].filter(([path]) =>
-    path.startsWith('.agents/skills/') && path !== marker && !skipped.has(path.split('/')[2])))
+  const skills = new Map<string, Buffer>()
+  for (const [name, root] of roots) {
+    if (skipped.has(name)) continue
+    for (const [path, bytes] of installed) if (path.startsWith(root + '/')) skills.set(path, bytes)
+  }
   const { warnings } = await compareSkills(skills)
   if (skipped.size) warnings.push('项目技能不完整或来源不明，未比较用户级同名技能 ' + [...skipped].join('、'))
   return warnings

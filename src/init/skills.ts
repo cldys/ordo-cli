@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { skillName } from '../integrations/skills.ts'
+import { skillBase, skillName, skillRoots } from '../integrations/skills.ts'
 import { directory, folded, message, original, utf8, type Root } from './paths.ts'
 
 async function checkExtras(base: Root, parent: string, files: ReadonlySet<string>) {
@@ -16,12 +16,9 @@ async function checkExtras(base: Root, parent: string, files: ReadonlySet<string
 }
 
 export async function checkSkills(base: Root, files: ReadonlySet<string>, conflicts: Set<string>) {
-  const parent = '.agents/skills'
-  if (!await directory(base, parent)) return new Set<string>()
-  const names = new Set([...files].filter(p => p.startsWith(parent + '/') && p.endsWith('/SKILL.md'))
-    .map(path => path.split('/')[2]))
-  // Only unambiguous skill directories can be compared to personal copies.
-  const comparable = new Set(names)
+  if (!await directory(base, skillBase)) return new Set<string>()
+  const roots = skillRoots(files)
+  const comparable = new Set(roots.keys())
   // Codex also discovers skills grouped under vendor directories.
   async function visit(folder: string) {
     for (const entry of await readdir(join(base.root, folder), { withFileTypes: true })) {
@@ -29,7 +26,7 @@ export async function checkSkills(base: Root, files: ReadonlySet<string>, confli
       if (entry.name.startsWith('.')) continue
       let affected: string | undefined
       try {
-        if (folder === parent && names.has(entry.name)) {
+        if (roots.get(entry.name) === path) {
           affected = entry.name
           await checkExtras(base, path, files)
           continue
@@ -41,11 +38,15 @@ export async function checkSkills(base: Root, files: ReadonlySet<string>, confli
           await visit(path)
           continue
         }
-        const name = skillName(utf8(meta.bytes, path), 'discover')
-        if (name && names.has(folded(name))) {
-          affected = folded(name)
-          throw new Error(`${path}/SKILL.md 与 ${parent}/${name}/SKILL.md 声明同名技能`)
+        if ([...roots.values()].some(root => root.startsWith(path + '/'))) {
+          throw new Error(`技能分组不能声明技能 ${path}/SKILL.md`)
         }
+        const name = skillName(utf8(meta.bytes, path), 'discover')
+        if (name && roots.has(folded(name))) {
+          affected = folded(name)
+          throw new Error(`${path}/SKILL.md 与 ${roots.get(affected)}/SKILL.md 声明同名技能`)
+        }
+        await visit(path)
       } catch (error) {
         conflicts.add(message(error))
         if (affected) comparable.delete(affected)
@@ -53,6 +54,6 @@ export async function checkSkills(base: Root, files: ReadonlySet<string>, confli
       }
     }
   }
-  await visit(parent)
+  await visit(skillBase)
   return comparable
 }

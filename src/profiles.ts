@@ -1,5 +1,6 @@
 import { lstat, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { projectSkills } from './integrations/skills.ts'
 
 export const types = ['general', 'frontend', 'backend', 'fullstack'] as const
 export type ProjectType = typeof types[number]
@@ -14,7 +15,7 @@ const source = join(import.meta.dirname, '..', 'templates')
 const shared = [
   { name: 'common', source },
   { name: 'openspec', source },
-  { name: 'delivery', source, skills: ['ordo-acceptance-report', 'ordo-rebuild'] },
+  { name: 'delivery', source, skills: projectSkills },
 ]
 const frontend = { name: 'frontend', source }
 const backend = { name: 'backend', source }
