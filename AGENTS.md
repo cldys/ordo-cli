@@ -28,5 +28,5 @@
 
 涉及 OpenSpec 时先读项目版 `.agents/skills/openspec/SKILL.md`。项目探索用 `.agents/skills/openspec-explore/SKILL.md`。正式方案及修订、变更实施与恢复、同步或归档读 `.ordo/rules/openspec.md`。只要求正式方案或修订时停在规划阶段。
 
-开发交付、独立审查委派或授权提交时读 `.ordo/rules/delivery.md`。交付反馈或验收报告用 `.agents/skills/ordo-acceptance-report/SKILL.md`。仅索要报告时只核实已有证据。
+开始或恢复实施前、委派独立审查或获授权提交时读 `.ordo/rules/delivery.md`。交付反馈或验收报告用 `.agents/skills/ordo-acceptance-report/SKILL.md`。仅索要报告时只核实已有证据。
 <!-- ordo:init:v1:end -->
