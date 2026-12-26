@@ -1,8 +1,32 @@
 # ordo-cli
 
-在 macOS 的项目根运行 `ordo init`，为 Codex 配置研发规则、项目级 OpenSpec、验收报告和项目重建技能。已接入的项目用 `ordo check` 检查现状，用 `ordo update` 升级规范。
+Ordo 是一套个人 AI 协作体系。macOS 本地 CLI 提供两种使用方式。用 `ordo skills` 管理跨项目的个人技能，或在项目根运行 `ordo init` 配置 Codex 研发规则、项目级 OpenSpec、验收报告和项目重建技能。项目接入后可用 `ordo check` 检查现状，用 `ordo update` 升级规范。
 
-## 在本机使用
+## 管理个人技能
+
+在任意目录运行以下命令。无需初始化项目，也不要求安装 OpenSpec 或 Superpowers。技能从本机 Ordo 模板安装到 `~/.agents/skills/ordo/<名称>/`，不随项目更新而改变。
+
+```zsh
+ordo skills list
+ordo skills install ordo-restate --dry-run
+ordo skills install ordo-restate
+```
+
+安装后在 Codex 对话中输入 `$ordo-restate`，用自己的话复述需求。[查看调用示例](#在对话中复述需求)。文件安装成功仅表示本地副本已核实。
+
+| 命令 | 作用 |
+|---|---|
+| `ordo skills list` | 只读显示个人技能、用途、安装路径与状态 |
+| `ordo skills install [名称]` | 不指定名称时补齐全部缺失项，已安装的版本不会被覆盖 |
+| `ordo skills update [名称]` | 只升级已安装的受管旧版，不指定名称时检查全部 |
+| `ordo skills uninstall <名称>` | 必须点名，只移除该受管副本 |
+
+变更命令末尾都可加 `--dry-run`。例如先运行 `ordo skills update --dry-run` 再运行 `ordo skills update`。卸载前可用 `ordo skills uninstall ordo-restate --dry-run` 查看范围，确认后去掉末尾选项再执行。
+
+- 安装记录 `.ordo-install.json` 和本机发布指纹共同标识受管版本。未知版本、额外文件、手工改动或缺件都会阻止变更。遇到同名个人技能时先核对两处来源，保留自己的定制。外部同名不会阻止卸载已核实的受管副本。
+- 若中断后显示待恢复，暂停其他编辑，用 `ordo skills list` 查看正式和暂存路径。先备份两处内容，核对暂存目录中的 `old/` 原件和 `new/` 候选。正式路径为空时可恢复完整原件，已存在时切勿覆盖。核实后将残留移出技能目录，再预览并重跑。
+
+## 初始化项目
 
 在要接入的项目根打开终端，直接运行以下命令。
 
@@ -20,7 +44,7 @@ ordo init
 | `ordo init --type backend` | 增加服务端规则 |
 | `ordo init --type fullstack` | 增加前端、后端、跨端联调规则 |
 
-**在独立的项目根运行。** 单仓全栈只在仓库根执行一次。多个独立仓库分别初始化。类型记在 `.ordo/config.json`。重复运行会核对文件并补缺，已有文件有差异会停止。原有 `AGENTS.md` 或 OpenSpec 配置需要追加时，只询问一次，默认拒绝。写入时请暂停其他编辑。
+**在独立的项目根运行。** 项目及其技能目录不能写入用户技能目录。 单仓全栈只在仓库根执行一次。多个独立仓库分别初始化。类型记在 `.ordo/config.json`。重复运行会核对文件并补缺，已有文件有差异会停止。原有 `AGENTS.md` 或 OpenSpec 配置需要追加时，只询问一次，默认拒绝。写入时请暂停其他编辑。
 
 ## 只读检查
 
@@ -47,7 +71,7 @@ ordo update
 
 ### 项目技能目录迁移
 
-四种项目都将 Ordo 自研技能放到 `.agents/skills/ordo/` 下，调用名不变。OpenSpec 技能仍在原位置。
+四种项目都将 Ordo 自研的项目技能放到 `.agents/skills/ordo/` 下，调用名不变。OpenSpec 技能仍在原位置。
 
 | 原目录（相对于 `.agents/skills/`） | 新目录 |
 |---|---|
@@ -123,9 +147,9 @@ Codex 在处理或恢复任务时，确认最新成果已合并且工作树可�
 
 ## 环境和维护
 
-- 需要 Node.js 24.12 以上的 24.x、可执行的 Codex CLI、支持 Codex 项目作用域的 OpenSpec CLI，以及机器上的 Superpowers 插件和设计指定的五项技能。缺失时命令会报告原因。
+- 需要 Node.js 24.12 以上的 24.x。项目命令还需要可执行的 Codex CLI、支持 Codex 项目作用域的 OpenSpec CLI，以及机器上的 Superpowers 插件和设计指定的五项技能。缺失时命令会报告原因。
 - 仅工具自身需要 npm 依赖。新克隆或依赖目录缺失时，在 `ordo-cli` 源码目录运行 `npm ci`。初始化和升级直接读取 `templates/`。
-- 所有命令都不调用模型，不安装外部工具，不修改 Git、用户技能或全局入口。初始化异常中断后先核对提示，再以原类型重跑。
+- 所有命令都不调用模型，不安装外部工具，不修改 Git 或全局入口。项目命令只读核对用户技能，只有显式的个人技能变更命令会写入个人技能目录。初始化异常中断后先核对提示，再以原类型重跑。
 - 退出码 `0` 表示帮助或核验成功，`2` 表示参数错误，`3` 表示前置条件未满足、检查未通过、冲突或取消，`1` 表示执行或回读失败，`130` 表示中断。
 
 ## 验证

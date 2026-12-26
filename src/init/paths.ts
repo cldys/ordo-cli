@@ -71,10 +71,10 @@ async function interruptedLink(base: Root, file: Stats) {
   return false
 }
 
-export async function original(base: Root, path: string): Promise<Original | undefined> {
+export async function original(base: Root, path: string, allowStagedLink = true): Promise<Original | undefined> {
   const s = await locate(base, path, false)
   if (!s) return
-  if (s.nlink > 1 && !await interruptedLink(base, s)) throw new Error(`${path} 存在其他硬链接`)
+  if (s.nlink > 1 && (!allowStagedLink || !await interruptedLink(base, s))) throw new Error(`${path} 存在其他硬链接`)
   const bytes = await readFile(join(base.root, path), { flag: constants.O_RDONLY | constants.O_NOFOLLOW })
   return { bytes, mode: s.mode & 0o7777, dev: s.dev, ino: s.ino, nlink: s.nlink }
 }

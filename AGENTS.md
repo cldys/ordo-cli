@@ -1,9 +1,9 @@
 # Ordo CLI 维护说明
 
-本仓库是 macOS 本地 CLI，提供 `ordo init`、`ordo check` 和 `ordo update`。现行规格以 `openspec/specs/` 为准。修改共享规则时同时核对 `templates/` 与本项目受管区、规则及自定义技能，不手改官方 OpenSpec 技能。
+本仓库是 macOS 本地 CLI。`ordo init`、`ordo check` 和 `ordo update` 管理项目协作规范，`ordo skills` 单独管理当前用户的 Ordo 个人技能。项目命令不得改动个人技能。现行规格以 `openspec/specs/` 为准。修改共享规则时同时核对 `templates/` 与本项目受管区、规则及自定义技能，不手改官方 OpenSpec 技能。
 
 - 在 Node.js 24.12 以上的 24.x 上运行 `npm run typecheck` 和 `npm test`。对涉及命令行为的改动用独立临时目录验证新入口、重跑及失败分支。真实模型会话与自动化测试分开。
-- 发布新模板时，在 `src/init/releases.ts` 中追加四类项目渲染结果的新指纹，保留旧记录。验证旧版升级、定制保留以及预览零写入。
+- 发布新模板时，在 `src/init/releases.ts` 中追加四类项目渲染结果的新指纹，保留旧记录。个人技能单独登记在 `src/personal/packages.ts`，新增版本时保留旧的整包指纹。验证旧版升级、定制保留以及预览零写入。
 - 提交前运行 `openspec validate --all --strict --no-interactive`，检查 Git 差异和相关验收证据。不要在真实业务目录造样。初始化与升级命令本身不创建仓库、不提交、不启动模型。
 
 ## 人工体验验收模式（仅限本仓库开发）

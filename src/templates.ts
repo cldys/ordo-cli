@@ -33,7 +33,7 @@ async function readTree(root: string, relative: string, files: Map<string, Buffe
   }
 }
 
-async function readSkill(source: string, name: string) {
+export async function readSkill(source: string, name: string) {
   if (!(await lstat(dirname(source))).isDirectory() || !(await lstat(source)).isDirectory()) {
     throw new Error(`模板目录无效 ${source}`)
   }

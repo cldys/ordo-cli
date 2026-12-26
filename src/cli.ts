@@ -11,6 +11,7 @@ import { PlanConflict, type Action, type FileAction, type Operation } from './in
 const usage = `用法  ordo init [--type general|frontend|backend|fullstack]
       ordo update [--dry-run]
       ordo check [--help]
+      ordo skills --help
       ordo init --help
       ordo update --help`
 const labels = { general: '通用', frontend: '前端', backend: '后端', fullstack: '全栈' }
@@ -24,7 +25,7 @@ interface Options {
 
 function parse([command, ...args]: string[]): Options {
   if (command !== 'init' && command !== 'update' && command !== 'check') {
-    throw new Error('请选择 ordo init、ordo update 或 ordo check')
+    throw new Error('请选择 ordo init、ordo update、ordo check 或 ordo skills')
   }
   if (args.length === 1 && args[0] === '--help') return { command, help: true }
   if (command === 'check') {
@@ -92,6 +93,10 @@ function finishInit(actions: Action[], changes: Action[]) {
 }
 
 export async function main(args: string[]): Promise<number> {
+  if (args[0] === 'skills') {
+    const { runSkills } = await import('./personal/cli.ts')
+    return runSkills(args.slice(1))
+  }
   let options: Options
   try {
     options = parse(args)

@@ -1,18 +1,21 @@
 import { constants, lstat, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { absent, folded, utf8 } from '../init/paths.ts'
-import { skillName, skillRoots } from './skills.ts'
+import { skillBase, skillName, skillRoots } from './skills.ts'
 
 const readFlags = constants.O_RDONLY | constants.O_NOFOLLOW
 
 interface UserSkill { name: string; dir: string; base: string }
 
+export function userSkillRoots(home: string, codexHome: string) {
+  return new Set([resolve(home, skillBase), resolve(codexHome, 'skills')])
+}
+
 export async function discoverUserSkills(home: string, codexHome: string) {
   const skills: UserSkill[] = []
   const warnings: string[] = []
   const reported = new Set<string>()
-  const roots = [resolve(home, '.agents/skills'), resolve(codexHome, 'skills')]
-  for (const base of new Set(roots)) {
+  for (const base of userSkillRoots(home, codexHome)) {
     const visited = new Set<string>()
     const queue = [{ dir: base, depth: 0 }]
     // Limit a linked subtree to the same depth and directory budget as Codex.

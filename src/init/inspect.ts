@@ -2,6 +2,9 @@ import { homedir } from 'node:os'
 import { lstat, readdir, realpath } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import { parseDocument } from 'yaml'
+import { userSkillRoots } from '../integrations/codex.ts'
+import { within } from '../integrations/commands.ts'
+import { skillBase } from '../integrations/skills.ts'
 import { types, type ProjectType } from '../profiles.ts'
 import { absent, directory, folded, original, utf8, type Root } from './paths.ts'
 
@@ -35,6 +38,13 @@ async function boundaries(root: string) {
   const home = await realpath(homedir()).catch(() => homedir())
   if (root === dirname(root) || root === home) {
     throw new Error(`请在项目目录执行，不能在 ${root} 初始化`)
+  }
+  const projectSkills = join(root, skillBase)
+  for (const path of userSkillRoots(home, process.env.CODEX_HOME || join(home, '.codex'))) {
+    const userSkills = await realpath(path).catch(() => path)
+    if (within(userSkills, root) || within(userSkills, projectSkills) || within(projectSkills, userSkills)) {
+      throw new Error(`项目与用户技能目录重叠 ${userSkills}，请在独立的项目根执行`)
+    }
   }
   for (let dir = dirname(root); ; dir = dirname(dir)) {
     for (const mark of ['.git', '.ordo', 'openspec']) {

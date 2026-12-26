@@ -8,10 +8,15 @@ export const ordoGroup = skillBase + '/ordo'
 export const bundledSkills = {
   'ordo-acceptance-report': 'project',
   'ordo-rebuild': 'project',
+  'ordo-restate': 'personal',
 } as const
 
-export const projectSkills = Object.entries(bundledSkills)
-  .filter(([, scope]) => scope === 'project').map(([name]) => name)
+function namesFor(scope: 'project' | 'personal') {
+  return Object.entries(bundledSkills).filter(([, value]) => value === scope).map(([name]) => name)
+}
+
+export const projectSkills = namesFor('project')
+export const personalNames = namesFor('personal')
 
 // Only a manifest defines a package. Neither vendor directories nor markers are skills.
 export function skillRoots(paths: Iterable<string>) {
