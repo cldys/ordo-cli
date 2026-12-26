@@ -70,15 +70,18 @@ export const releases: Record<string, [number, string][]> = {
     [29, '9b4638086743dc350860f052cf4b7bf0d55aeb46976b60e0d3a29b90c0196aa5'],
     [27, '92381ed204a13850db7f6b60df268ccdf47e3403e92226bfeea721b1ab119d50'],
     [31, '5354f31f0ca2452143a8abcd778e29dc9b9f8307d10ae84ce8f780097dda8d17'],
+    [32, 'ebef50f44023a7f9e79ea1332ad032f906a90993b5013566c66faea8399b5183'],
   ],
   '.ordo/rules/openspec.md': [
     [24, '8927ea5982b4f056f158d92cfab62372e9f1d25c35213c72ebd0ceebd7edcc44'],
     [22, '492e476bad4c3057038eddfafa1df46a1211b58eb838e608c017c27da5c0362d'],
     [25, 'd1622785918e41c0b8d24b3f52beba8081f2a9416c8e63c9dd484c830e75e486'],
+    [26, 'b316eef7164a4ebbb5ef30719aa4b1b5f502f1e0c7e83017c49f8bc989e6f949'],
   ],
   '.ordo/rules/delivery.md': [
     [15, '94e80ee0a5f6e87871d8563430efe0de6b4e5463217ea23e5dc887cb75b5a9c1'],
     [21, '352b7c59de953feee6734e20d1809b68a688d757ee4f6ff2cf64aa038382b098'],
+    [15, 'f2762257d69c07309e8f14f166fc286677d30ec565d5eb2b7eb65da8eee51868'],
   ],
   '.agents/skills/ordo-acceptance-report/SKILL.md': [
     [17, '2c19fedbbecdc7c00840b0c8f4d8e9552b40328ad89566192a9d9a0b45d6b66c'],
