@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { skillBase, skillName, skillRoots } from '../integrations/skills.ts'
 import { directory, folded, message, original, utf8, type Root } from './paths.ts'
 
-async function checkExtras(base: Root, parent: string, files: ReadonlySet<string>) {
+export async function checkExtras(base: Root, parent: string, files: ReadonlySet<string>) {
   if (!await directory(base, parent)) return
   for (const item of await readdir(join(base.root, parent))) {
     const path = join(parent, item)

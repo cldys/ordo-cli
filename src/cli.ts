@@ -6,7 +6,7 @@ import { types, recommend, type ProjectType } from './profiles.ts'
 import { inspect } from './init/inspect.ts'
 import { prepare } from './init/index.ts'
 import { message } from './init/paths.ts'
-import { PlanConflict, type Action, type Operation } from './init/plan.ts'
+import { PlanConflict, type Action, type FileAction, type Operation } from './init/plan.ts'
 
 const usage = `用法  ordo init [--type general|frontend|backend|fullstack]
       ordo update [--dry-run]
@@ -45,9 +45,10 @@ function parse([command, ...args]: string[]): Options {
 }
 
 function* actionGroups(actions: Action[], command: Operation) {
-  for (const [kind, label] of [['create', '创建'], ['update', '更新'], ['merge', '合并'], ['skip', '跳过']]) {
+  for (const [kind, label] of [['create', '创建'], ['update', '更新'], ['merge', '合并'], ['move', '迁移'], ['skip', '跳过']]) {
     if (kind === 'skip' && command === 'update') continue
-    const paths = actions.filter(a => a.kind === kind).map(a => a.path)
+    const paths = actions.filter(a => a.kind === kind)
+      .map(a => a.kind === 'move' ? a.from + ' → ' + a.path : a.path)
     if (paths.length) yield { label, paths }
   }
 }
@@ -186,7 +187,7 @@ export async function main(args: string[]): Promise<number> {
       console.log(changes.length ? `结果  待升级 ${changes.length} 项，未改动目标文件` : '结果  已是最新，未改动文件')
       return 0
     }
-    const prompts = p.actions.filter(a => a.confirm)
+    const prompts = p.actions.filter((a): a is FileAction => a.kind !== 'move' && !!a.confirm)
     if (prompts.length) {
       if (!tty) throw new Error('需要终端确认合并 ' + prompts.map(a => a.path + '（' + a.confirm + '）').join('、'))
       for (const a of prompts) {

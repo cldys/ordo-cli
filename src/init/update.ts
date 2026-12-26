@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { ProjectType } from '../profiles.ts'
 import { releases } from './releases.ts'
 import { utf8, type Original } from './paths.ts'
-import type { Action } from './plan.ts'
+import type { FileAction } from './plan.ts'
 
 const lf = (text: string) => text.replaceAll('\r\n', '\n')
 
@@ -42,7 +42,7 @@ export function managedBlock(text: string, desired: string, updateType?: Project
   return text.replace(match[1], () => matchingEol(desired.slice(0, -1), block))
 }
 
-export function updateFile(path: string, before: Original, bytes: Buffer): Action {
+export function updateFile(path: string, before: Original, bytes: Buffer): FileAction {
   const text = utf8(before.bytes, path)
   const rule = path.startsWith('.ordo/rules/')
   const desired = matchingEol(utf8(bytes, path), text)

@@ -1,7 +1,7 @@
 import { lstat, readFile, readdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { core } from './integrations/openspec.ts'
-import { skillName } from './integrations/skills.ts'
+import { ordoGroup, projectSkills, skillBase, skillName } from './integrations/skills.ts'
 import { profiles, type ProjectType, type TemplateModule } from './profiles.ts'
 
 export async function render(type: ProjectType): Promise<Map<string, Buffer>> {
@@ -82,7 +82,7 @@ export async function renderModules(modules: readonly TemplateModule[]): Promise
     sources.set(target, rule)
     for (const skill of skills ?? []) {
       const directory = join(source, 'skills', skill)
-      const skillRoot = `.agents/skills/${skill}`
+      const skillRoot = join(projectSkills.includes(skill) ? ordoGroup : skillBase, skill)
       const previous = sources.get(skillRoot)
       if (previous === directory) continue
       if (previous) throw new Error(`同名技能 ${skill} 来源冲突 ${previous} 与 ${directory}`)

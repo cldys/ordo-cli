@@ -1,7 +1,9 @@
 import { open, link, lstat, mkdtemp, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { checkRoot, directory, original } from './paths.ts'
+import { ordoGroup } from '../integrations/skills.ts'
+import { checkMove, moveSkill } from './migration.ts'
+import { checkRoot, directory, original, type Original } from './paths.ts'
 import { recheck, type Plan } from './plan.ts'
 
 interface RootChecks {
@@ -25,10 +27,25 @@ export async function apply(p: Plan, signal?: AbortSignal, done: string[] = [], 
       const stat = await directory(base, stage.slice(base.root.length + 1))
       if (stat?.ino !== identity.ino) throw new Error(`暂存区已改变 ${stage}`)
     }
+    const snapshots = new Map<string, Original>()
+    const moves = actions.filter(a => a.kind === 'move')
+    for (const a of actions) {
+      if (a.kind === 'skip' && a.before) snapshots.set(a.path, a.before)
+    }
     try {
+      let group = moves[0]?.group
+      for (const move of moves) await checkMove(base, move, move.group)
+      if (moves.length && group === undefined) group = (await directory(base, ordoGroup, true))?.ino
       for (const [i, a] of pending.entries()) {
         signal?.throwIfAborted()
         await checkStage()
+        if (a.kind === 'move') {
+          await moveSkill(base, a, snapshots, group, signal)
+          done.push(a.path)
+          continue
+        }
+        const move = moves.find(item => a.path.startsWith(item.from + '/'))
+        if (move) await checkMove(base, move, group)
         const tmp = join(stage, String(i))
         const target = join(base.root, a.path)
         const parent = dirname(a.path)
@@ -45,6 +62,7 @@ export async function apply(p: Plan, signal?: AbortSignal, done: string[] = [], 
           }
           await checkStage()
           if ((await lstat(tmp)).ino !== staged.ino) throw new Error(`暂存文件已改变 ${tmp}`)
+          if (move) await checkMove(base, move, group)
           if (!isDeepStrictEqual(await original(base, a.path), a.before)) {
             throw new Error(`${a.path} 在写入前发生变化，请重新核对`)
           }
@@ -63,6 +81,8 @@ export async function apply(p: Plan, signal?: AbortSignal, done: string[] = [], 
             await unlink(tmp)
           }
         }
+        snapshots.set(a.path, { dev: staged.dev, ino: staged.ino, bytes: a.bytes,
+          mode: a.before?.mode ?? (staged.mode & 0o7777), nlink: 1 })
       }
     } finally {
       await checkStage()

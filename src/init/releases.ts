@@ -13,6 +13,7 @@ export const releases: Record<string, [number, string][]> = {
     [13, '05da581f05dee34a2a7ef9f5bdad4b76f366ee4d880cb97767c6eec35e1e5f7a'],
     [13, '3a55370fa3b2945c235bf548a055136b52e49495eb8c84cd2cf3982f23509dc5'],
     [13, '0f8f8265c7d8cc23c834c9d176a31f9588c50e91fced3da12455445e1800d6ef'],
+    [13, '91ee049e868565a5e047d2806e10bb7bcd1cab1d0e446ea5314a8f1207d90585'],
   ],
   'AGENTS.md:frontend': [
     [26, '0b9c0272f637b5590d426f46746748d29c28578fb21dba91de99569ef9487e64'],
@@ -24,6 +25,7 @@ export const releases: Record<string, [number, string][]> = {
     [15, '51372138a7244281cbb3586259cbeac246ccf22e0e8f7a383d45116a52c8bd6c'],
     [15, '633ebfc688951ad8086d6f6eea7434c21a19572042ec2e9c250db98e1ede80e5'],
     [15, '5831fa12645aee3fe4b6f91b9a8f22e0f1e25bd38fdd8075eeeeea08660b53ad'],
+    [15, '7075e7850e3c38c6a71e6a20718ba4a569ab046a54d2ee635b38ed4d2a4052c2'],
   ],
   'AGENTS.md:backend': [
     [26, 'bcb2323bea82ad747e17346a402230bdb090f6054f9c697da4d9e91ca7d14cca'],
@@ -35,6 +37,7 @@ export const releases: Record<string, [number, string][]> = {
     [15, '69c6f1c40fa439f974078152886e8b3da60617ed08b45dcee32ac9a43091965e'],
     [15, 'b7e16b2311cd92c1d2723a8df5ee707a8a4cd2c9a82844d23b3a5879569f8896'],
     [15, 'a2084a52cfbf9d17195961b3427526eabc570fa4a13e57a30297957acc06d764'],
+    [15, '2ddc6b33507dae2964d473c9eeb5f173e1251f66298dc651561c82d80b911adf'],
   ],
   'AGENTS.md:fullstack': [
     [30, '8f67590e5ec4868fe291aebfd089c4dc771f7a275de09f9f91764550597b5420'],
@@ -46,6 +49,7 @@ export const releases: Record<string, [number, string][]> = {
     [19, '9668a46b0faaf08e7b91bd18b2a97270f78f8aa57789fa42bdf5bb10747afe1a'],
     [19, 'b897140578b3150e01fafbae2676cbdb1bb258017ad5cd7fa1f0c29bd232b50b'],
     [19, '5ab7391f44ff4eba29c3975050a563418229b29212b4ff0883431f215760d637'],
+    [19, '2e52edc80de3b451cf1fa2978a675fecb5dd40681b41427b9638936a50dc4d6c'],
   ],
   '.ordo/rules/frontend.md': [
     [5, 'fb9a2107bfe8d8b09d8c183401b848aa64c75a60636265f8ef9e3d612cf03981'],
@@ -103,6 +107,15 @@ export const releases: Record<string, [number, string][]> = {
     [58, '26925b15f16d04e2d3c2ffa5e4e15ff087955b72cc644ae49045159785feb201'],
   ],
   '.agents/skills/ordo-rebuild/agents/openai.yaml': [
+    [2, 'a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94'],
+  ],
+  '.agents/skills/ordo/ordo-acceptance-report/SKILL.md': [
+    [31, 'd4aaa20ede3aef830426186006029f6c62d17808e7f0fc12331b992fc0eb6138'],
+  ],
+  '.agents/skills/ordo/ordo-rebuild/SKILL.md': [
+    [58, '26925b15f16d04e2d3c2ffa5e4e15ff087955b72cc644ae49045159785feb201'],
+  ],
+  '.agents/skills/ordo/ordo-rebuild/agents/openai.yaml': [
     [2, 'a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94'],
   ],
   '.agents/skills/openspec-apply-change/SKILL.md': [

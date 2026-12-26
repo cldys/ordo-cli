@@ -3,6 +3,8 @@ import { parse } from 'yaml'
 
 export const skillBase = '.agents/skills'
 
+export const ordoGroup = skillBase + '/ordo'
+
 export const bundledSkills = {
   'ordo-acceptance-report': 'project',
   'ordo-rebuild': 'project',

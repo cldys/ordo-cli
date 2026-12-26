@@ -35,7 +35,7 @@
 
 #### Scenario: 共享重建技能
 - **WHEN** 以 general、frontend、backend 或 fullstack 初始化
-- **THEN** `.agents/skills/ordo-rebuild/` 下的 `SKILL.md` 和 `agents/openai.yaml` 均为受管文件，策略中 `allow_implicit_invocation` 为 false。重复初始化跳过相同文件
+- **THEN** `.agents/skills/ordo/ordo-rebuild/` 下的 `SKILL.md` 和 `agents/openai.yaml` 均为受管文件，策略中 `allow_implicit_invocation` 为 false。重复初始化跳过相同文件
 - **AND** 生成的根指令和工程规则不增加重建要求
 
 #### Scenario: 首次安装重建技能时中断
@@ -46,6 +46,19 @@
 - **WHEN** 已接入项目缺少重建技能的任一文件或保留可识别的旧版
 - **THEN** `ordo check` 列出待处理路径，`ordo update --dry-run` 预览新增或升级且零写入，`ordo update` 补齐或升级，重跑不重写相同文件
 - **AND** 若项目内有同名冲突或文件存在未知定制，检查和预览报告冲突，初始化和升级均保留原件且不写入其他文件
+
+#### Scenario: 按来源分组并保持项目独立
+- **WHEN** 任一受支持项目类型首次成功初始化
+- **THEN** 两项项目技能分别写入 `.agents/skills/ordo/ordo-acceptance-report/` 和 `.agents/skills/ordo/ordo-rebuild/`，声明名与各自末级目录一致，分组目录自身没有 `SKILL.md`
+- **AND** 根指令受管区引用 `.agents/skills/ordo/ordo-acceptance-report/SKILL.md`，七项 OpenSpec 技能及标记沿用官方路径，不在项目中安装或要求用户级技能
+
+#### Scenario: 初始化遇到旧技能或分组目录占用
+- **WHEN** 旧版平铺目录尚在，或分组路径是链接、文件或本身声明为技能
+- **THEN** 返回 3，说明涉及的路径且零写入。可迁移的已接入项目提示先运行 `ordo update --dry-run`，不由初始化移动原件或另建副本
+
+#### Scenario: 保留独立技能
+- **WHEN** 目标已有合法的其他技能，包含分组目录下未列入受管清单的独立技能，名称和路径均未冲突
+- **THEN** 原件保持不变，只安装清单内的资源，重跑不重写相同文件
 
 ### Requirement: 已有内容与恢复
 系统 SHALL 先做完整预检，保护用户文件、工作区边界、权限和已有类型。冲突时不得覆盖，重复运行只补缺失项。

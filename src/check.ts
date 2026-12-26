@@ -1,5 +1,7 @@
+import { basename } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { config, inspect, readYaml, type Inspection } from './init/inspect.ts'
+import { checkLegacyReferences, projectLayout } from './init/migration.ts'
 import { folded, message, original, utf8 } from './init/paths.ts'
 import { checkSkills } from './init/skills.ts'
 import { managedBlock, updateFile } from './init/update.ts'
@@ -26,12 +28,8 @@ async function checkReferences(base: Inspection, installed: Map<string, Buffer>,
   }
 }
 
-async function compareInstalledSkills(base: Inspection, installed: Map<string, Buffer>, required: Set<string>,
-                                      problems: Set<string>) {
-  const comparable = await checkSkills(base, required, problems).catch(error => {
-    problems.add('无法核实 .agents/skills 目录，' + message(error))
-    return new Set<string>()
-  })
+async function compareInstalledSkills(installed: Map<string, Buffer>, required: Set<string>,
+                                      problems: Set<string>, comparable: Set<string>) {
   const roots = skillRoots(required)
   const skipped = new Set<string>()
   for (const [name, root] of roots) {
@@ -78,9 +76,16 @@ export async function checkProject(base: Inspection) {
   }
 
   // The inventory stays available even if the installed OpenSpec cannot generate a reference copy.
-  const required = new Set([...templates.keys(), ...projectSkillFiles])
+  const targets = new Set([...templates.keys(), ...projectSkillFiles])
+  const { paths, moves, ambiguous } = await projectLayout(base, targets, problems)
+  const required = new Set(paths.values())
+  const comparable = await checkSkills(base, required, problems).catch(error => {
+    problems.add('无法核实 .agents/skills 目录，' + message(error))
+    return new Set<string>()
+  })
+  for (const name of ambiguous) comparable.delete(name)
   const installed = new Map<string, Buffer>()
-  for (const path of required) {
+  for (const [target, path] of paths) {
     try {
       const file = await original(base, path)
       if (!file) {
@@ -92,16 +97,25 @@ export async function checkProject(base: Inspection) {
       if (path === marker && text.trim() !== 'codex') throw new Error(path + ' 应声明 codex')
       // Keep the actual bytes for references and personal copies even if the version is unknown.
       installed.set(path, file.bytes)
-      const desired = templates.get(path) ?? tools.files?.get(path)
+      // Look up release history at the installed path, and desired bytes at the destination.
+      const desired = templates.get(target) ?? tools.files?.get(target)
       if (!desired) continue
-      const changed = path === 'AGENTS.md'
-        ? managedBlock(text, desired.toString(), savedType) !== text
-        : updateFile(path, file, desired).kind !== 'skip'
-      if (changed) outdated.push(path)
-    } catch (error) { problems.add('冲突  ' + message(error)) }
+      const next = path === 'AGENTS.md'
+        ? managedBlock(text, desired.toString(), savedType)
+        : updateFile(path, file, desired).bytes.toString()
+      if (next !== text) outdated.push(path)
+      if (path === 'AGENTS.md' || path.startsWith('.ordo/rules/')) checkLegacyReferences(path, next, problems)
+    } catch (error) {
+      problems.add('冲突  ' + message(error))
+      const move = moves.find(item => path.startsWith(item.from + '/'))
+      if (move) comparable.delete(basename(move.from))
+    }
+  }
+  for (const move of moves) {
+    if (comparable.has(basename(move.from))) outdated.push(`迁移 ${move.from} → ${move.path}`)
   }
   await checkReferences(base, installed, required, problems)
 
-  const warnings = await compareInstalledSkills(base, installed, required, problems)
+  const warnings = await compareInstalledSkills(installed, required, problems, comparable)
   return { messages: tools.messages, validation: tools.validation, warnings, problems, outdated }
 }
