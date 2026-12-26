@@ -70,6 +70,16 @@ $ordo-rebuild ../old-project
 
 技能先确认两个项目相互独立，在目标项目运行 `ordo check`。仅有版本差异或待升级内容时会询问是否沿用当前版本。未初始化、缺少必要资源或环境无法确认时会停止。参考项目保持只读，重建遵循目标项目的工程规范。普通开发和局部重构不会自动调用此技能。
 
+## 在对话中复述需求
+
+[ordo-restate](templates/skills/ordo-restate/SKILL.md) 是个人技能模板，项目初始化和升级都不会安装它。可以直接复制正文作为 Prompt。安装到个人环境后，显式输入 `$ordo-restate` 复述最近讨论的需求，也可以限定范围。
+
+```text
+$ordo-restate 只复述刚才讨论的工作树存放位置和清理时机。
+```
+
+技能会区分你的要求和 AI 的推断，复述后停下。确认复述准确不会启动实施。
+
 ## 在 Codex 中协作
 
 完成初始化后，在目标项目根新开 Codex 会话。四种类型共享同一套研发约定。简单咨询直接查证，单独审查或诊断只给依据和建议。开发与工程审查读 [通用规则](templates/rules/common.md)，正式变更按需读 [OpenSpec 规则](templates/rules/openspec.md)，开始或恢复实施前、委派独立审查或提交时读 [交付规则](templates/rules/delivery.md)。已有项目先运行 `ordo update --dry-run` 预览规则更新与定制冲突。
