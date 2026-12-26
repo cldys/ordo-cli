@@ -96,6 +96,7 @@ export const releases: Record<string, [number, string][]> = {
     [23, 'ff22989003b5c4dd475335c6308c28dafd6036f5da0dfde254b68852730a2eec'],
     [25, '2c204a5389623bcdc2ed0ae3b34d506b765a4fb74262eeb61c2168bfdadcf408'],
     [31, '954e0c4f526be333fc7e9b4c5431ac34f359b68ee6367092d40a4f92648e440a'],
+    [31, 'd4aaa20ede3aef830426186006029f6c62d17808e7f0fc12331b992fc0eb6138'],
   ],
   '.agents/skills/ordo-rebuild/SKILL.md': [
     [58, '26925b15f16d04e2d3c2ffa5e4e15ff087955b72cc644ae49045159785feb201'],
