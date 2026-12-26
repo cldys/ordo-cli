@@ -76,6 +76,7 @@ export const releases: Record<string, [number, string][]> = {
     [31, '5354f31f0ca2452143a8abcd778e29dc9b9f8307d10ae84ce8f780097dda8d17'],
     [32, 'ebef50f44023a7f9e79ea1332ad032f906a90993b5013566c66faea8399b5183'],
     [33, 'c5449caa70492eddd265f1fd93437166e4be4e9d8314cbab44b98992004b240f'],
+    [40, 'ab1261995504ebd5321e058981f21834a149e1035c508d9ad085c9e05ba1efa8'],
   ],
   '.ordo/rules/openspec.md': [
     [24, '8927ea5982b4f056f158d92cfab62372e9f1d25c35213c72ebd0ceebd7edcc44'],
