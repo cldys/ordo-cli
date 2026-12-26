@@ -69,7 +69,8 @@ async function action(base: Inspection, path: string, bytes: Buffer, rootFound: 
 function priority(path: string) {
   if (path === config) return 0
   if (path.startsWith('.ordo/')) return 1
-  if (path.startsWith('.agents/skills/ordo-')) return 2
+  // An interrupted install must not expose a skill before its invocation policy.
+  if (path.startsWith('.agents/skills/ordo-')) return path.endsWith('/agents/openai.yaml') ? 1 : 2
   if (path.startsWith('openspec/config.')) return 3
   if (path.startsWith('openspec/')) return 4
   return path === 'AGENTS.md' ? 6 : 5

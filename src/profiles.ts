@@ -14,7 +14,7 @@ const source = join(import.meta.dirname, '..', 'templates')
 const shared = [
   { name: 'common', source },
   { name: 'openspec', source },
-  { name: 'delivery', source, skills: ['ordo-acceptance-report'] },
+  { name: 'delivery', source, skills: ['ordo-acceptance-report', 'ordo-rebuild'] },
 ]
 const frontend = { name: 'frontend', source }
 const backend = { name: 'backend', source }

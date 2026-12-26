@@ -90,6 +90,12 @@ export const releases: Record<string, [number, string][]> = {
     [25, '2c204a5389623bcdc2ed0ae3b34d506b765a4fb74262eeb61c2168bfdadcf408'],
     [31, '954e0c4f526be333fc7e9b4c5431ac34f359b68ee6367092d40a4f92648e440a'],
   ],
+  '.agents/skills/ordo-rebuild/SKILL.md': [
+    [58, '26925b15f16d04e2d3c2ffa5e4e15ff087955b72cc644ae49045159785feb201'],
+  ],
+  '.agents/skills/ordo-rebuild/agents/openai.yaml': [
+    [2, 'a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94'],
+  ],
   '.agents/skills/openspec-apply-change/SKILL.md': [
     [219, 'db257a5123c9552bbc37da1c16bbfd388111d3e11c967d7b734aa05216e08e64'],
   ],
