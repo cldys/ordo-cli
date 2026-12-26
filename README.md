@@ -90,5 +90,3 @@ ordo update
 在源码目录运行 `npm run typecheck` 和 `npm test`。自动化测试依赖上述本机工具、Git 和 `/usr/bin/python3`，后者用于驱动真实终端。测试在独立临时项目中运行，不启动模型。真实会话按[宿主输入](tests/host/prompts.md)单独复验。
 
 现行约定见 [本仓库研发流程](openspec/specs/repository-workflow/spec.md)、[初始化行为](openspec/specs/project-init/spec.md)、[规范升级](openspec/specs/project-update/spec.md)、[只读检查](openspec/specs/project-check/spec.md) 和 [生成项目的研发流程](openspec/specs/generated-workflow/spec.md)。
-
-首版资料保留设计时的确认与归档流程，后续变化以现行规格为准。[首版设计](docs/init-design.md) · [决策](docs/init-decisions.md) · [验收标准](docs/init-acceptance.md) · [首版验收记录](docs/init-results.md)
