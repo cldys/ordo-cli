@@ -10,6 +10,9 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.0.0",
+    "fast-string-width": "^3.0.2",
+    "fast-wrap-ansi": "^0.2.4",
+    "smol-toml": "^1.9.1",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

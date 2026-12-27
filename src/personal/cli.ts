@@ -4,15 +4,19 @@ import { personalNames } from '../integrations/skills.ts'
 import { apply } from './apply.ts'
 import { plan, type Command } from './plan.ts'
 
-const usage = `用法  ordo skills list
+const usage = `用法  ordo skills
+      ordo skills list
       ordo skills install [名称] [--dry-run]
       ordo skills update [名称] [--dry-run]
       ordo skills uninstall <名称> [--dry-run]
 
-管理当前用户的 Ordo 个人技能，目标为 ~/.agents/skills/ordo/，不改动项目。
-list 只读查看本地状态。install 默认补齐全部缺失项，update 默认升级所有已安装的旧版。
+不带参数时只读展示用户级和项目级技能，包含第三方技能，按本地配置标明自动、手动或禁用。
+list 仅查看 Ordo 个人技能的用途、路径和安装状态。
+
+安装、更新和卸载只管理 ~/.agents/skills/ordo/ 下的 Ordo 个人技能，不改动项目。
+install 默认补齐全部缺失项，update 默认升级所有已安装的旧版。
 uninstall 必须指定一个完整名称。--dry-run 只预览计划和冲突，不写入文件。
-可用名称  ${personalNames.join('、')}`
+可管理的名称  ${personalNames.join('、')}`
 
 const labels = { install: '安装', update: '更新', uninstall: '卸载', skip: '跳过' }
 

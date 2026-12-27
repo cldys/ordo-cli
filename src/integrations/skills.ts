@@ -31,14 +31,17 @@ export function skillRoots(paths: Iterable<string>) {
   return roots
 }
 
-function metadata(text: string) {
+export function metadata(text: string, defaultName?: string) {
   const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
   if (!front) return
-  const meta = parse(front[1])
-  const name: unknown = meta?.name
+  const meta = parse(front[1], { logLevel: 'error' })
+  const description = typeof meta?.description === 'string' ? meta.description.trim() : ''
+  let name: unknown = meta?.name
+  if (defaultName && description && (name == null || (typeof name === 'string' && !name.trim()))) name = defaultName
   if (typeof name !== 'string') return
-  const complete = typeof meta.description === 'string' && !!meta.description.trim() && !!text.slice(front[0].length).trim()
-  return { name, complete }
+  const brief = meta.metadata?.['short-description']
+  const complete = !!description && !!text.slice(front[0].length).trim()
+  return { name, complete, description, summary: typeof brief === 'string' ? brief.trim() : '' }
 }
 
 export function skillName(text: string, mode: 'verify' | 'discover' = 'verify') {

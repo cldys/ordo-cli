@@ -16,6 +16,20 @@ ordo init --help
 
 看到用法说明后，即可在当前终端的任意目录使用 `ordo`。要让新终端也能找到命令，按 `pwd` 的输出将上面 `export` 中的 `$PWD` 换成源码目录的绝对路径，再把这一行加入 `~/.zshrc`。请保留源码目录，Ordo 直接使用其中的模板。
 
+## 查看技能
+
+在项目中运行 `ordo skills`，按用户级和项目级查看技能名称、调用方式和用途。无需先运行 `ordo init`。终端优先显示简短说明，用 `ordo skills | cat` 查看完整描述。
+
+| 调用方式 | 含义 |
+| --- | --- |
+| 自动 | Codex 可根据任务选用，也可用 `$技能名` 指定 |
+| 手动 | 需要用 `$技能名` 明确调用 |
+| 禁用 | 本地配置已关闭该技能、所属插件或系统技能组 |
+
+用户区读取 `~/.agents/skills`、`$CODEX_HOME/skills`（默认 `~/.codex/skills`）以及本地已安装插件提供的技能，包含系统技能。项目区读取当前目录至项目根沿途的 `.agents/skills` 与 `.codex/skills`。默认以最近的 `.git` 或 `.ordo/config.json` 为界，也支持用户配置中的 `project_root_markers`。没有项目标记时只查看当前目录。两个区域都包含第三方和自行安装的技能。
+
+总览只读本地文件。单项开关来自用户的 `config.toml`，调用策略来自技能的 `agents/openai.yaml`。结果不保证当前会话已加载或会触发技能。若有文件无法核实，命令会提示路径并返回 `3`，无法确定的调用方式显示为 `—`。
+
 ## 管理个人技能
 
 在任意目录运行，无需初始化项目或安装 OpenSpec、Superpowers。以需求复述技能为例，先预览安装位置，确认后再安装。
@@ -29,7 +43,7 @@ ordo skills install ordo-restate --dry-run
 
 | 命令 | 作用 |
 | --- | --- |
-| `ordo skills list` | 查看个人技能的用途、路径和安装状态 |
+| `ordo skills list` | 仅查看 Ordo 个人技能的用途、路径和安装状态 |
 | `ordo skills install [名称]` | 安装指定技能，省略名称时补齐全部缺失项 |
 | `ordo skills update [名称]` | 升级指定技能，省略名称时升级全部已安装的旧版 |
 | `ordo skills uninstall ordo-restate` | 仅卸载点名的 Ordo 受管副本 |

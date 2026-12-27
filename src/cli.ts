@@ -11,6 +11,7 @@ import { PlanConflict, type Action, type FileAction, type Operation } from './in
 const usage = `用法  ordo init [--type general|frontend|backend|fullstack]
       ordo update [--dry-run]
       ordo check [--help]
+      ordo skills
       ordo skills --help
       ordo init --help
       ordo update --help`
@@ -94,6 +95,10 @@ function finishInit(actions: Action[], changes: Action[]) {
 
 export async function main(args: string[]): Promise<number> {
   if (args[0] === 'skills') {
+    if (args.length === 1) {
+      const { overview } = await import('./overview/index.ts')
+      return overview()
+    }
     const { runSkills } = await import('./personal/cli.ts')
     return runSkills(args.slice(1))
   }
