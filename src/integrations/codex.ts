@@ -1,35 +1,21 @@
 import { constants, lstat, readdir, readFile, realpath, stat } from 'node:fs/promises'
-import { basename, join, relative, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { absent, folded, utf8 } from '../init/paths.ts'
-import { within } from './commands.ts'
-import { metadata, skillBase, skillRoots } from './skills.ts'
+import { skillBase, skillName, skillRoots } from './skills.ts'
 
 const readFlags = constants.O_RDONLY | constants.O_NOFOLLOW
 
-export interface DiscoveredSkill {
-  name: string
-  description: string
-  summary: string
-  dir: string
-  realDir: string
-  base: string
-}
+interface UserSkill { name: string; dir: string; base: string }
 
 export function userSkillRoots(home: string, codexHome: string) {
   return new Set([resolve(home, skillBase), resolve(codexHome, 'skills')])
 }
 
 export async function discoverUserSkills(home: string, codexHome: string) {
-  return discoverSkills(userSkillRoots(home, codexHome), '用户', { requireName: true })
-}
-
-interface DiscoveryOptions { requireName?: boolean; root?: string; direct?: boolean }
-
-export async function discoverSkills(roots: Iterable<string>, scope: '用户' | '项目', options: DiscoveryOptions = {}) {
-  const skills: DiscoveredSkill[] = []
+  const skills: UserSkill[] = []
   const warnings: string[] = []
   const reported = new Set<string>()
-  for (const base of roots) {
+  for (const base of userSkillRoots(home, codexHome)) {
     const visited = new Set<string>()
     const queue = [{ dir: base, depth: 0 }]
     // Limit a linked subtree to the same depth and directory budget as Codex.
@@ -38,49 +24,42 @@ export async function discoverSkills(roots: Iterable<string>, scope: '用户' | 
       let folder: string
       try {
         folder = await realpath(dir)
-        if (options.root && !within(options.root, folder)) {
-          warnings.push('技能目录超出安装范围 ' + dir)
-          continue
-        }
         if (visited.has(folder)) continue
         if (!(await stat(folder)).isDirectory()) {
-          if (!depth) warnings.push(scope + '技能根不是目录 ' + base)
+          if (!depth) warnings.push('用户技能根不是目录 ' + base)
           continue
         }
         visited.add(folder)
       } catch (err) {
-        if (depth || !absent(err)) warnings.push('无法检查' + scope + '技能 ' + dir)
+        if (depth || !absent(err)) warnings.push('无法检查用户技能 ' + dir)
         continue
       }
-      if (!options.direct || depth === 1) {
-        const file = join(folder, 'SKILL.md')
-        try {
-          const info = await lstat(file)
-          const fallback = options.requireName ? undefined : basename(folder)
-          const skill = info.isFile() && info.size <= 2 * 1024 * 1024
-            ? metadata(utf8(await readFile(file, { flag: readFlags }), file), fallback) : undefined
-          if (!skill?.name) warnings.push(scope + '技能元数据异常 ' + join(dir, 'SKILL.md'))
-          else if (!reported.has(folder)) {
-            reported.add(folder)
-            skills.push({ ...skill, dir, realDir: folder, base })
-          }
-        } catch (err) {
-          if (!absent(err)) warnings.push('未能核实' + scope + '技能 ' + join(dir, 'SKILL.md'))
+      const file = join(folder, 'SKILL.md')
+      try {
+        const info = await lstat(file)
+        const name = info.isFile() && info.size <= 2 * 1024 * 1024
+          ? skillName(utf8(await readFile(file, { flag: readFlags }), file), 'discover') : undefined
+        if (!name) warnings.push('用户技能元数据异常 ' + join(dir, 'SKILL.md'))
+        else if (!reported.has(folder)) {
+          reported.add(folder)
+          skills.push({ name, dir, base })
         }
+      } catch (err) {
+        if (!absent(err)) warnings.push('未能核实用户技能 ' + join(dir, 'SKILL.md'))
       }
-      if (truncated || depth >= (options.direct ? 1 : 6)) continue
+      if (truncated || depth >= 6) continue
       try {
         for (const item of await readdir(folder, { withFileTypes: true })) {
           if (item.name.startsWith('.') || !(item.isDirectory() || item.isSymbolicLink())) continue
           if (queue.length >= 2000) {
             truncated = true
-            warnings.push(scope + '技能目录过多，未能完整检查 ' + base)
+            warnings.push('用户技能目录过多，未能完整检查 ' + base)
             break
           }
           queue.push({ dir: join(dir, item.name), depth: depth + 1 })
         }
       } catch {
-        warnings.push('无法检查' + scope + '技能 ' + dir)
+        warnings.push('无法检查用户技能 ' + dir)
       }
     }
   }

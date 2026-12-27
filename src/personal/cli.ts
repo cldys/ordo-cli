@@ -10,7 +10,7 @@ const usage = `用法  ordo skills
       ordo skills update [名称] [--dry-run]
       ordo skills uninstall <名称> [--dry-run]
 
-不带参数时只读展示用户级和项目级技能，包含第三方技能，按本地配置标明自动、手动或禁用。
+不带参数时只读展示已安装的 Ordo 自研技能，按用户级和项目级分区，标明自动、手动或禁用。
 list 仅查看 Ordo 个人技能的用途、路径和安装状态。
 
 安装、更新和卸载只管理 ~/.agents/skills/ordo/ 下的 Ordo 个人技能，不改动项目。

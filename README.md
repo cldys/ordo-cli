@@ -18,15 +18,20 @@ ordo init --help
 
 ## 查看技能
 
-在项目中运行 `ordo skills`，按用户级和项目级查看技能名称、调用方式和用途。无需先运行 `ordo init`。终端优先显示简短说明，用 `ordo skills | cat` 查看完整描述。
+在任意目录运行 `ordo skills`，只查看已安装的 Ordo 自研技能。无需先运行 `ordo init`。终端按用户级和项目级显示名称、调用方式和用途，用 `ordo skills | cat` 查看完整描述。
+
+- **用户级**　`ordo-restate`，在项目外也能查看。
+- **项目级**　`ordo-acceptance-report` 和 `ordo-rebuild`，兼容升级前的平铺目录。
+
+总览不包含 OpenSpec 官方技能、Codex 内置技能和其他第三方技能。
 
 | 调用方式 | 含义 |
 | --- | --- |
 | 自动 | Codex 可根据任务选用，也可用 `$技能名` 指定 |
 | 手动 | 需要用 `$技能名` 明确调用 |
-| 禁用 | 本地配置已关闭该技能、所属插件或系统技能组 |
+| 禁用 | 本地配置已关闭该技能 |
 
-用户区读取 `~/.agents/skills`、`$CODEX_HOME/skills`（默认 `~/.codex/skills`）以及本地已安装插件提供的技能，包含系统技能。项目区读取当前目录至项目根沿途的 `.agents/skills` 与 `.codex/skills`。默认以最近的 `.git` 或 `.ordo/config.json` 为界，也支持用户配置中的 `project_root_markers`。没有项目标记时只查看当前目录。两个区域都包含第三方和自行安装的技能。
+项目区从当前目录向上查找到最近的 `.git` 或 `.ordo/config.json`，也支持用户配置中的 `project_root_markers`。没有项目标记时只查看当前目录。
 
 总览只读本地文件。单项开关来自用户的 `config.toml`，调用策略来自技能的 `agents/openai.yaml`。结果不保证当前会话已加载或会触发技能。若有文件无法核实，命令会提示路径并返回 `3`，无法确定的调用方式显示为 `—`。
 
